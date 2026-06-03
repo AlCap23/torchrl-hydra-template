@@ -1,0 +1,44 @@
+_target_: src.algorithms.ppo.PPOAlgorithm
+
+# Callable factories (override via nested configs; requires ``instantiate(cfg.algorithm)``).
+# PPO reuses the A2C factories: the actor body outputs 2 * action_dim features
+# that NormalParamExtractor splits into loc/scale, and the critic is V(s).
+actor_network:
+  _partial_: true
+  _target_: src.networks.make_mlp_a2c_actor
+  num_cells: [64, 64]
+  # `torch.nn.Tanh` via `_target_` would instantiate a module; MLP needs the class.
+  activation_class:
+    _target_: hydra.utils.get_class
+    path: torch.nn.Tanh
+
+value_network:
+  _partial_: true
+  _target_: src.networks.make_mlp_a2c_value
+  num_cells: [64, 64]
+  activation_class:
+    _target_: hydra.utils.get_class
+    path: torch.nn.Tanh
+
+# PPO objective
+clip_epsilon: 0.2
+entropy_coeff: 0.01
+critic_coeff: 0.5
+loss_critic_type: smooth_l1
+normalize_advantage: true
+clip_value: true
+
+# Advantage estimation (GAE)
+gamma: 0.99
+gae_lambda: 0.95
+
+# Optimisation
+lr: 3.0e-4
+weight_decay: 0.0
+max_grad_norm: 1.0
+
+# Data + update schedule (on-policy: no replay buffer, no warm-up)
+frames_per_batch: 2048
+mini_batch_size: 64
+n_epochs: 4          # K passes over each rollout
+max_frames_per_traj: -1

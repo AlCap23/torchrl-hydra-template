@@ -15,6 +15,7 @@ Implemented experiments:
 | DQN       | ALE/Pong-v5    | `experiment=dqn/pong`         |
 | DDPG      | HalfCheetah-v4 | `experiment=ddpg/halfcheetah` |
 | A2C       | HalfCheetah-v4 | `experiment=a2c/halfcheetah`  |
+| PPO       | HalfCheetah-v4 | `experiment=ppo/halfcheetah`  |
 
 Other algorithms will follow.
 
@@ -157,17 +158,17 @@ batch and merged into the algorithm's metrics dict at logging boundaries.
 This mirrors the torchrl SOTA DQN reference and keeps batch-level bookkeeping
 out of the algorithm.
 
-### On-policy variant (A2C)
+### On-policy variant (A2C, PPO)
 
-A2C drops three of those internals entirely: no long-term replay buffer, no
+A2C and PPO drop three of those internals entirely: no long-term replay buffer, no
 target networks, no warm-up. Each `step(batch)` runs `GAE` on the rollout
 under `no_grad`, refills a one-shot buffer with `SamplerWithoutReplacement`,
-and does one epoch of mini-batch updates with `A2CLoss`. The buffer in
-`a2c.py` is built directly in `setup()` (not exposed as a `_partial_`
-factory) because its size is locked to `frames_per_batch / mini_batch_size`
-— it's an implementation detail of the on-policy schedule, not a research
-choice. `get_collector_config()` returns `init_random_frames=0` since the
-stochastic actor explores from frame zero.
+and does one (A2C) or `n_epochs` (PPO) passes of mini-batch updates with the
+torchrl loss module (`A2CLoss` / `ClipPPOLoss`). The buffer in each file is
+built directly in `setup()` (not exposed as a `_partial_` factory) because its
+size is locked to `frames_per_batch / mini_batch_size` — it's an implementation
+detail of the on-policy schedule, not a research choice. `get_collector_config()`
+returns `init_random_frames=0` since the stochastic actor explores from frame zero.
 
 ## Instantiation in `src/train.py` / `src/eval.py`
 
@@ -291,6 +292,9 @@ src/
     a2c/
       a2c.py                — A2CAlgorithm; on-policy actor/critic with GAE + A2CLoss
       README.md             — theory, pseudocode, W&B benchmark table
+    ppo/
+      ppo.py                — PPOAlgorithm; on-policy actor/critic with GAE + ClipPPOLoss
+      README.md             — theory, pseudocode, W&B benchmark table
   environments/
     environment.py          — Environment wrapper (holds factory kwargs, exposes make_env)
     factory.py              — make_env: gymnasium + transforms list + gym_kwargs/gym_backend
@@ -304,6 +308,7 @@ configs/
   algorithm/dqn_atari.yaml  — DQN HPs (Atari/NatureDQN defaults; pixel obs)
   algorithm/ddpg.yaml       — DDPG HPs (HalfCheetah defaults); _partial_ actor/critic/noise
   algorithm/a2c.yaml        — A2C HPs (HalfCheetah/MuJoCo defaults); _partial_ actor/value
+  algorithm/ppo.yaml        — PPO HPs (HalfCheetah/MuJoCo defaults); _partial_ actor/value
   environment/cartpole.yaml — env kwargs (name, transforms)
   environment/pong_train.yaml — Atari Pong env (training transforms incl. EndOfLife + Sign + VecNorm)
   environment/pong_eval.yaml  — Atari Pong env (eval transforms; drops EndOfLife + Sign + VecNorm)
@@ -312,11 +317,12 @@ configs/
   experiment/dqn/pong.yaml     — composed Atari Pong experiment
   experiment/ddpg/halfcheetah.yaml — composed DDPG HalfCheetah experiment
   experiment/a2c/halfcheetah.yaml — composed A2C HalfCheetah experiment
+  experiment/ppo/halfcheetah.yaml — composed PPO HalfCheetah experiment
   logger/{wandb,tensorboard}.yaml
   paths/default.yaml
   train.yaml, eval.yaml
 tests/
-  test_smoke.py             — DQN-on-CartPole, DQN-on-Pong, DDPG-on-HalfCheetah, A2C-on-HalfCheetah smoke tests
+  test_smoke.py             — DQN-on-CartPole, DQN-on-Pong, DDPG-on-HalfCheetah, A2C-on-HalfCheetah, PPO-on-HalfCheetah smoke tests
 ```
 
 ## Documentation
@@ -366,6 +372,7 @@ python src/train.py experiment=dqn/cartpole 'logger=[wandb]'  # experiments defa
 python src/train.py experiment=dqn/pong            # Atari Pong (40M frames, GPU)
 python src/train.py experiment=ddpg/halfcheetah    # DDPG continuous control (1M frames)
 python src/train.py experiment=a2c/halfcheetah     # A2C on-policy continuous control (1M frames)
+python src/train.py experiment=ppo/halfcheetah      # PPO on-policy continuous control (1M frames)
 python scripts/update_algo_results.py              # refresh algo README benchmark tables (W&B tag: template)
 pytest tests/test_smoke.py -v
 ```
