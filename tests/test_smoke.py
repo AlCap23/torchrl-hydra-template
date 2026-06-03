@@ -127,3 +127,28 @@ def test_smoke_a2c_halfcheetah():
     metrics = _train(cfg)
     assert isinstance(metrics, dict)
     assert len(metrics) > 0
+
+
+def _ppo_overrides() -> list[str]:
+    # 600 frames in 200-frame rollouts: 3 collections, 10 mini-batches each
+    # (mini_batch_size=20) for n_epochs=2 -> 20 grad steps per collection.
+    # On-policy: no replay buffer, no warm-up.
+    return [
+        *BASE_OVERRIDES,
+        "trainer.total_frames=600",
+        "trainer.log_every_n_steps=100",
+        "algorithm.frames_per_batch=200",
+        "algorithm.mini_batch_size=20",
+        "algorithm.n_epochs=2",
+    ]
+
+
+def test_smoke_ppo_halfcheetah():
+    """PPO on HalfCheetah-v4: continuous actions, clipped surrogate, multi-epoch."""
+    pytest.importorskip("mujoco")  # MuJoCo is an optional system dep
+    cfg = load_experiment_cfg("ppo/halfcheetah", _ppo_overrides())
+    from src.train import _train
+
+    metrics = _train(cfg)
+    assert isinstance(metrics, dict)
+    assert len(metrics) > 0
