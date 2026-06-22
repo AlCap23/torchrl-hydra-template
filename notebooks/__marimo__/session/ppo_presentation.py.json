@@ -1,0 +1,140 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.23.10",
+    "script_metadata_hash": null
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "6eec5c3359e420e637aca7e8e247ce0c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "8d07236936deb1fd0d271f0b1710a4e6",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "537b34c325e05332c24e86e9fb1697af",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"ppo-hyperparameter-study\">PPO Hyperparameter Study</h1>\n<span class=\"paragraph\"><strong>CartPole-v1 \u00b7 ClipPPOLoss \u00b7 One-at-a-time sweep</strong></span>\n<span class=\"paragraph\">Shared backbone (MLP) with two heads: actor logits \u2192 <code>OneHotCategorical</code>,\nvalue head \u2192 scalar V(s). Trained with clipped PPO surrogate + GAE.</span>\n<span class=\"paragraph\"><strong>Fixed settings:</strong> 30K frames \u00b7 4 parallel envs \u00b7 <code>frames_per_batch=1024</code> \u00b7\n<code>mini_batch_size=64</code> \u00b7 <code>num_epochs=4</code> \u00b7 eval every 5,120 frames \u00b7 10 eval episodes.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "baf7b6f3503596953c979b05b75aae4c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"ppo-loss-clip-variant\">PPO Loss (clip variant)</h2>\n<marimo-tex class=\"arithmatex\">||[\\mathcal{L}^{\\text{CLIP}} = -\\mathbb{E}\\!\\left[\n  \\min\\!\\big(r_t \\hat{A}_t,\\;\n  \\text{clip}(r_t, 1{-}\\varepsilon, 1{+}\\varepsilon)\\, \\hat{A}_t\\big)\n\\right]||]</marimo-tex><span class=\"paragraph\">$$\\mathcal{L} = \\mathcal{L}^{\\text{CLIP}}</span>\n<div class=\"language-maxima highlight\"><pre><span></span><code><span class=\"o\">+</span><span class=\"w\"> </span><span class=\"nv\">c_v</span><span class=\"w\"> </span>\\<span class=\"p\">,</span><span class=\"w\"> </span>\\<span class=\"nv\">mathcal</span><span class=\"p\">{</span><span class=\"nv\">L</span><span class=\"p\">}</span><span class=\"o\">^</span><span class=\"p\">{</span>\\<span class=\"nv\">text</span><span class=\"p\">{</span><span class=\"nv\">VF</span><span class=\"p\">}}</span>\n\n<span class=\"o\">+</span><span class=\"w\"> </span><span class=\"nv\">c_</span><span class=\"p\">{</span>\\<span class=\"nv\">text</span><span class=\"p\">{</span><span class=\"nv\">ent</span><span class=\"p\">}}</span><span class=\"w\"> </span>\\<span class=\"p\">,</span><span class=\"w\"> </span>\\<span class=\"nv\">mathcal</span><span class=\"p\">{</span><span class=\"nv\">H</span><span class=\"p\">}[</span>\\<span class=\"nv\">pi</span><span class=\"p\">]$$</span>\n</code></pre></div>\n<ul>\n<li><marimo-tex class=\"arithmatex\">||(r_t = \\exp(\\log \\pi_\\theta - \\log \\pi_{\\theta_{\\text{old}}})||)</marimo-tex> \u2014 importance ratio</li>\n<li><marimo-tex class=\"arithmatex\">||(\\hat{A}_t||)</marimo-tex> \u2014 GAE advantage, <marimo-tex class=\"arithmatex\">||(\\lambda||)</marimo-tex> controls bias/variance tradeoff</li>\n<li><marimo-tex class=\"arithmatex\">||(\\varepsilon||)</marimo-tex> clips the ratio \u2192 trust region</li>\n<li><marimo-tex class=\"arithmatex\">||(c_v||)</marimo-tex> balances value-function learning</li>\n<li><marimo-tex class=\"arithmatex\">||(c_{\\text{ent}}||)</marimo-tex> encourages exploration</li>\n</ul></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "lEQa",
+      "code_hash": "9b0b267088471cb49004592bfa4276ef",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"raw-data-chart-builder\">Raw Data &amp; Chart Builder</h2>\n<span class=\"paragraph\">Click the <strong>chart builder</strong> button (bottom-left of the table below) to\nexplore the data interactively \u2014 pick X, Y, color, mark type, and marimo\ngenerates Altair/Vega-Lite code you can paste into a new cell.</span>\n<span class=\"paragraph\">No Altair import needed; the chart builder is built into marimo.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "PKri",
+      "code_hash": "92c822169be3307f3590ca117eea6e2a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-ui-element object-id='PKri-0' random-id='6176bd55-1040-9717-a460-744891fc9611'><marimo-table data-initial-value='[]' data-label='null' data-data='&quot;[{&#92;&quot;_marimo_row_id&#92;&quot;:0,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:5120,&#92;&quot;eval_return_mean&#92;&quot;:43.900001525878906,&#92;&quot;eval_return_std&#92;&quot;:6.081849098205566,&#92;&quot;train_loss_objective&#92;&quot;:-0.001353591796942,&#92;&quot;train_loss_critic&#92;&quot;:5.338545799255371,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:1,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:10240,&#92;&quot;eval_return_mean&#92;&quot;:100.6999969482422,&#92;&quot;eval_return_std&#92;&quot;:72.39713287353516,&#92;&quot;train_loss_objective&#92;&quot;:-0.0026594195514917,&#92;&quot;train_loss_critic&#92;&quot;:6.583603382110596,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:2,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:15360,&#92;&quot;eval_return_mean&#92;&quot;:160.10000610351562,&#92;&quot;eval_return_std&#92;&quot;:88.56190490722656,&#92;&quot;train_loss_objective&#92;&quot;:-0.0012562567135319,&#92;&quot;train_loss_critic&#92;&quot;:7.813446521759033,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:3,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:20480,&#92;&quot;eval_return_mean&#92;&quot;:250.6000061035156,&#92;&quot;eval_return_std&#92;&quot;:115.3970947265625,&#92;&quot;train_loss_objective&#92;&quot;:-0.0019363655010238,&#92;&quot;train_loss_critic&#92;&quot;:8.202999114990234,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:4,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:25600,&#92;&quot;eval_return_mean&#92;&quot;:417.5,&#92;&quot;eval_return_std&#92;&quot;:133.6016082763672,&#92;&quot;train_loss_objective&#92;&quot;:-0.0019418760202825,&#92;&quot;train_loss_critic&#92;&quot;:11.410497665405272,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:5,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:30720,&#92;&quot;eval_return_mean&#92;&quot;:411.7000122070313,&#92;&quot;eval_return_std&#92;&quot;:140.70619201660156,&#92;&quot;train_loss_objective&#92;&quot;:-0.0015049374196678,&#92;&quot;train_loss_critic&#92;&quot;:6.706638336181641,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:6,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:5120,&#92;&quot;eval_return_mean&#92;&quot;:99.5,&#92;&quot;eval_return_std&#92;&quot;:43.30575942993164,&#92;&quot;train_loss_objective&#92;&quot;:-0.0017073595663532,&#92;&quot;train_loss_critic&#92;&quot;:5.589599609375,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:7,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:10240,&#92;&quot;eval_return_mean&#92;&quot;:94.0,&#92;&quot;eval_return_std&#92;&quot;:34.182518005371094,&#92;&quot;train_loss_objective&#92;&quot;:-0.0014379156054928,&#92;&quot;train_loss_critic&#92;&quot;:8.946059226989746,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:8,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:15360,&#92;&quot;eval_return_mean&#92;&quot;:388.5,&#92;&quot;eval_return_std&#92;&quot;:138.58831787109375,&#92;&quot;train_loss_objective&#92;&quot;:-0.0007594233611598,&#92;&quot;train_loss_critic&#92;&quot;:10.024480819702148,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:9,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:20480,&#92;&quot;eval_return_mean&#92;&quot;:225.8000030517578,&#92;&quot;eval_return_std&#92;&quot;:109.13375854492188,&#92;&quot;train_loss_objective&#92;&quot;:2.8917216695845127e-05,&#92;&quot;train_loss_critic&#92;&quot;:7.509417533874512,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:10,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:25600,&#92;&quot;eval_return_mean&#92;&quot;:233.1000061035156,&#92;&quot;eval_return_std&#92;&quot;:96.98619842529295,&#92;&quot;train_loss_objective&#92;&quot;:0.0004035418387502,&#92;&quot;train_loss_critic&#92;&quot;:3.5610058307647705,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:11,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:30720,&#92;&quot;eval_return_mean&#92;&quot;:486.2999877929688,&#92;&quot;eval_return_std&#92;&quot;:30.768129348754883,&#92;&quot;train_loss_objective&#92;&quot;:0.0002550216740928,&#92;&quot;train_loss_critic&#92;&quot;:6.425626754760742,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:12,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.2,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:5120,&#92;&quot;eval_return_mean&#92;&quot;:256.0,&#92;&quot;eval_return_std&#92;&quot;:199.29263305664065,&#92;&quot;train_loss_objective&#92;&quot;:-0.0009743062546476,&#92;&quot;train_loss_critic&#92;&quot;:6.141575813293457,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:13,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.2,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:10240,&#92;&quot;eval_return_mean&#92;&quot;:417.2000122070313,&#92;&quot;eval_return_std&#92;&quot;:144.17027282714844,&#92;&quot;train_loss_objective&#92;&quot;:8.108728798106313e-05,&#92;&quot;train_loss_critic&#92;&quot;:10.306379318237305,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:14,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.2,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:15360,&#92;&quot;eval_return_mean&#92;&quot;:494.8999938964844,&#92;&quot;eval_return_std&#92;&quot;:16.12761688232422,&#92;&quot;train_loss_objective&#92;&quot;:-0.0025822643656283,&#92;&quot;train_loss_critic&#92;&quot;:9.913293838500977,&#92;&quot;train_loss_entropy&#92;&quot;:0.0}]&quot;' data-total-rows='120' data-total-columns='9' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='true' data-page-size='15' data-field-types='[[&quot;param_name&quot;,[&quot;string&quot;,&quot;object&quot;]],[&quot;param_value&quot;,[&quot;number&quot;,&quot;float64&quot;]],[&quot;seed&quot;,[&quot;integer&quot;,&quot;int64&quot;]],[&quot;step&quot;,[&quot;integer&quot;,&quot;int64&quot;]],[&quot;eval_return_mean&quot;,[&quot;number&quot;,&quot;float64&quot;]],[&quot;eval_return_std&quot;,[&quot;number&quot;,&quot;float64&quot;]],[&quot;train_loss_objective&quot;,[&quot;number&quot;,&quot;float64&quot;]],[&quot;train_loss_critic&quot;,[&quot;number&quot;,&quot;float64&quot;]],[&quot;train_loss_entropy&quot;,[&quot;number&quot;,&quot;float64&quot;]]]' data-selection='&quot;multi&quot;' data-show-filters='true' data-show-download='true' data-show-column-summaries='true' data-show-data-types='true' data-show-page-size-selector='true' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='[]' data-hidden-columns='[]' data-has-stable-row-id='true' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>"
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stderr",
+          "text": "\u001b[33m[W 260622 22:14:58 altair_transformer:82]\u001b(B\u001b[m Failed to convert data to arrow format, falling back to CSV: No module named 'pyarrow'\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "nWHF",
+      "code_hash": "bd34317d3f625d64a9a6aacf7608a9da",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"summary-grid-final-eval-return-across-all-parameters\">Summary Grid \u2014 Final Eval Return across all parameters</h2></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "iLit",
+      "code_hash": "caf858087d6844c61fd21e8a7113aa6e",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "name 'alt' is not defined. Did you mean: 'all'?",
+          "traceback": null
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stderr",
+          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">&quot;/tmp/marimo_121337/__marimo__cell_iLit_.py&quot;</span>, line <span class=\"m\">13</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"n\">alt</span><span class=\"o\">.</span><span class=\"n\">Chart</span><span class=\"p\">(</span><span class=\"n\">combined</span><span class=\"p\">,</span> <span class=\"n\">height</span><span class=\"o\">=</span><span class=\"mi\">400</span><span class=\"p\">)</span>\n<span class=\"gr\">NameError</span>: <span class=\"n\">name &#39;alt&#39; is not defined. Did you mean: &#39;all&#39;?</span>\n</pre></div>\n</span>",
+          "mimetype": "application/vnd.marimo+traceback"
+        }
+      ]
+    },
+    {
+      "id": "ZHCJ",
+      "code_hash": "207877fe0e83ef5bc7ee36161ba3ea40",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"key-takeaways\">Key Takeaways</h2>\n<ol>\n<li><strong>Clip \u03b5</strong>: Smaller \u03b5 (0.1) performs best on CartPole \u2014 tighter trust\n   region leads to more stable learning. Larger \u03b5 (0.3\u20130.4) allows too-large\n   updates and destabilises training.</li>\n<li><strong>GAE \u03bb</strong>: Higher \u03bb (0.99) reduces bias and works well on CartPole's\n   short episodes. Lower \u03bb (0.8) adds bias that hurts early learning.</li>\n<li><strong>Entropy coefficient</strong>: On CartPole, exploration bonus is <strong>not\n   helpful</strong> \u2014 the default 0.0 is best. High entropy (0.5) significantly\n   hurts final performance.</li>\n<li><strong>Critic coefficient</strong>: Moderate values (0.5\u20131.0) work well. Very low\n   (0.1) under-weights the value loss; very high (2.0) can overfit the\n   critic at the expense of policy quality.</li>\n</ol>\n<blockquote>\n<span class=\"paragraph\"><strong>Note:</strong> These are <strong>CartPole-specific</strong> findings. Atari (e.g. Breakout)\nbenefits from non-zero entropy (0.01) and lower critic coefficient (0.5).</span>\n</blockquote></span>"
+          }
+        }
+      ],
+      "console": []
+    }
+  ]
+}
