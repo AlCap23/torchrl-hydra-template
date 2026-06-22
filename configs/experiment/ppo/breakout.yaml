@@ -7,7 +7,7 @@ defaults:
   - override /algorithm: ppo_atari
   - override /environment: breakout_train
   - override /environment@eval_environment: breakout_eval
-  - override /logger: wandb
+  - override /logger: wandb_breakout
   - _self_
 
 trainer:

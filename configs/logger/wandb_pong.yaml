@@ -1,0 +1,12 @@
+# @package _global_
+# WandB config for PPO on Atari Pong.
+logger:
+  - _target_: src.callbacks.logger.WandBLogger
+    project: IntrodRL26
+    entity: LatentLab
+    name: ${team}_ppo_pong_${now:%Y-%m-%d_%H-%M-%S}
+    tags: ["${team}", PPO, Pong]
+    mode: online
+    save_dir: ${paths.log_dir}/wandb/
+
+team: "DRLCJM"

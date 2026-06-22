@@ -5,7 +5,7 @@
 defaults:
   - override /algorithm: ppo
   - override /environment: cartpole
-  - override /logger: wandb
+  - override /logger: wandb_cartpole
   - _self_
 
 trainer:

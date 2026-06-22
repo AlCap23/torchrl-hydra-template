@@ -1,9 +1,15 @@
 # @package _global_
+# Base wandb config — shared project and team tag.
+# Per-environment variants (wandb_cartpole, wandb_breakout, wandb_pong)
+# add the environment tag.
 logger:
   - _target_: src.callbacks.logger.WandBLogger
-    project: torchrl-hydra-template
-    entity: null                # set via env var WANDB_ENTITY or CLI override
-    name: ${hydra:runtime.choices.algorithm}_${hydra:runtime.choices.environment}_${now:%Y-%m-%d_%H-%M-%S}
-    tags: []
-    mode: online                # "online" | "offline" | "disabled"
+    project: IntrodRL26
+    entity: LatentLab
+    name: ${team}_ppo_${now:%Y-%m-%d_%H-%M-%S}
+    tags: [${team}, PPO]
+    mode: online
     save_dir: ${paths.log_dir}/wandb/
+
+# Team name — override on CLI if needed: team=OtherTeam
+team: "DRLCJM"

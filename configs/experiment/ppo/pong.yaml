@@ -5,7 +5,7 @@ defaults:
   - override /algorithm: ppo_atari
   - override /environment: pong_ppo_train
   - override /environment@eval_environment: pong_ppo_eval
-  - override /logger: wandb
+  - override /logger: wandb_pong
   - _self_
 
 trainer:
