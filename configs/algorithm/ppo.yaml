@@ -1,0 +1,36 @@
+_target_: src.algorithms.ppo.PPOAlgorithm
+
+# Callable factories (override via nested configs; requires ``instantiate(cfg.algorithm)``).
+actor_network:
+  _partial_: true
+  _target_: src.networks.make_mlp_ppo_actor
+  num_cells: [64, 64]
+  activation_class:
+    _target_: hydra.utils.get_class
+    path: torch.nn.Tanh
+
+value_network:
+  _partial_: true
+  _target_: src.networks.make_mlp_ppo_value
+  num_cells: [64, 64]
+  activation_class:
+    _target_: hydra.utils.get_class
+    path: torch.nn.Tanh
+
+# Optimisation
+lr: 3.0e-4
+weight_decay: 0.0
+gamma: 0.99
+gae_lambda: 0.95
+clip_epsilon: 0.2
+entropy_coeff: 0.0
+critic_coeff: 1.0
+loss_critic_type: smooth_l1
+normalize_advantage: true
+max_grad_norm: 1.0
+mini_batch_size: 64
+num_epochs: 10
+
+# Data collection (on-policy: no replay buffer, no warm-up)
+frames_per_batch: 640
+max_frames_per_traj: -1

@@ -118,6 +118,29 @@ def _a2c_overrides() -> list[str]:
     ]
 
 
+def _ppo_overrides() -> list[str]:
+    # 600 frames in 120-frame rollouts: 5 collections. PPO does num_epochs=2
+    # passes over each rollout, with mini_batch_size=20 (6 mini-batches per epoch).
+    return [
+        *BASE_OVERRIDES,
+        "trainer.total_frames=600",
+        "trainer.log_every_n_steps=100",
+        "algorithm.frames_per_batch=120",
+        "algorithm.mini_batch_size=20",
+        "algorithm.num_epochs=2",
+    ]
+
+
+def test_smoke_ppo_cartpole():
+    """PPO on CartPole-v1: discrete actions, categorical actor + GAE."""
+    cfg = load_experiment_cfg("ppo/cartpole", _ppo_overrides())
+    from src.train import _train
+
+    metrics = _train(cfg)
+    assert isinstance(metrics, dict)
+    assert len(metrics) > 0
+
+
 def test_smoke_a2c_halfcheetah():
     """A2C on HalfCheetah-v4: continuous actions, stochastic actor + GAE."""
     pytest.importorskip("mujoco")  # MuJoCo is an optional system dep

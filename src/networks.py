@@ -118,6 +118,50 @@ def make_mlp_a2c_value(
     )
 
 
+def make_mlp_ppo_actor(
+    obs_shape: Sequence[int],
+    action_dim: int,
+    *,
+    num_cells: Sequence[int],
+    activation_class: Type[nn.Module],
+) -> nn.Module:
+    """MLP body for a PPO discrete-action (categorical) actor.
+
+    Returns an MLP mapping the flattened observation to ``action_dim`` raw
+    logits. The algorithm wraps this with a ``ProbabilisticActor`` using
+    ``OneHotCategorical`` as the distribution class, so this factory must NOT
+    apply softmax itself.
+    """
+    return MLP(
+        in_features=int(math.prod(obs_shape)),
+        out_features=int(action_dim),
+        num_cells=list(num_cells),
+        activation_class=activation_class,
+    )
+
+
+def make_mlp_ppo_value(
+    obs_shape: Sequence[int],
+    action_dim: int,
+    *,
+    num_cells: Sequence[int],
+    activation_class: Type[nn.Module],
+) -> nn.Module:
+    """MLP body for a PPO state-value critic.
+
+    Takes ``(obs_shape, action_dim)`` for signature parity with the actor
+    factory; ``action_dim`` is unused — the critic estimates V(s) only.
+    Returns an MLP mapping the flattened observation to a single value.
+    """
+    del action_dim  # signature parity with actor factory
+    return MLP(
+        in_features=int(math.prod(obs_shape)),
+        out_features=1,
+        num_cells=list(num_cells),
+        activation_class=activation_class,
+    )
+
+
 def NatureDQN(
     obs_shape: Sequence[int],
     num_actions: int,
