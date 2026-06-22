@@ -1,0 +1,17 @@
+# @package _global_
+# PPO on Atari Pong — Nature CNN, categorical actor + GAE.
+# Pong learns faster than Breakout, making it a better quick-test game.
+defaults:
+  - override /algorithm: ppo_atari
+  - override /environment: pong_ppo_train
+  - override /environment@eval_environment: pong_ppo_eval
+  - override /logger: wandb
+  - _self_
+
+trainer:
+  total_frames: 10_000_000
+  seed: 42
+  accelerator: gpu
+  devices: [0]
+  num_envs: 8
+  log_every_n_steps: 10_000
