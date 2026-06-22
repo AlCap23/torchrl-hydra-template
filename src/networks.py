@@ -162,6 +162,74 @@ def make_mlp_ppo_value(
     )
 
 
+def make_nature_cnn_ppo_actor(
+    obs_shape: Sequence[int],
+    action_dim: int,
+    *,
+    num_cells_cnn: Sequence[int] = (32, 64, 64),
+    kernel_sizes: Sequence[int] = (8, 4, 3),
+    strides: Sequence[int] = (4, 2, 1),
+    num_cells_mlp: Sequence[int] = (512,),
+    activation_class: Type[nn.Module] = nn.ReLU,
+) -> nn.Module:
+    """Nature-style ConvNet -> MLP actor for PPO on Atari (discrete actions).
+
+    Returns ``nn.Sequential(cnn, mlp)`` mapping image observations to
+    ``action_dim`` raw logits. The algorithm wraps this with a
+    ``ProbabilisticActor`` using ``OneHotCategorical``, so this factory
+    must NOT apply softmax itself.
+    """
+    cnn = ConvNet(
+        activation_class=activation_class,
+        num_cells=list(num_cells_cnn),
+        kernel_sizes=list(kernel_sizes),
+        strides=list(strides),
+    )
+    with torch.no_grad():
+        cnn_out = cnn(torch.zeros(1, *obs_shape))
+    mlp = MLP(
+        in_features=cnn_out.shape[-1],
+        out_features=int(action_dim),
+        num_cells=list(num_cells_mlp),
+        activation_class=activation_class,
+    )
+    return nn.Sequential(cnn, mlp)
+
+
+def make_nature_cnn_ppo_value(
+    obs_shape: Sequence[int],
+    action_dim: int,
+    *,
+    num_cells_cnn: Sequence[int] = (32, 64, 64),
+    kernel_sizes: Sequence[int] = (8, 4, 3),
+    strides: Sequence[int] = (4, 2, 1),
+    num_cells_mlp: Sequence[int] = (512,),
+    activation_class: Type[nn.Module] = nn.ReLU,
+) -> nn.Module:
+    """Nature-style ConvNet -> MLP critic for PPO on Atari.
+
+    Shares the same CNN architecture as the actor but outputs a single
+    scalar V(s). ``action_dim`` is accepted for signature parity with the
+    actor factory but is unused.
+    """
+    del action_dim  # signature parity with actor factory
+    cnn = ConvNet(
+        activation_class=activation_class,
+        num_cells=list(num_cells_cnn),
+        kernel_sizes=list(kernel_sizes),
+        strides=list(strides),
+    )
+    with torch.no_grad():
+        cnn_out = cnn(torch.zeros(1, *obs_shape))
+    mlp = MLP(
+        in_features=cnn_out.shape[-1],
+        out_features=1,
+        num_cells=list(num_cells_mlp),
+        activation_class=activation_class,
+    )
+    return nn.Sequential(cnn, mlp)
+
+
 def NatureDQN(
     obs_shape: Sequence[int],
     num_actions: int,

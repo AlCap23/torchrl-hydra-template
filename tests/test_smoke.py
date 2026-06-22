@@ -141,6 +141,32 @@ def test_smoke_ppo_cartpole():
     assert len(metrics) > 0
 
 
+def _ppo_breakout_overrides() -> list[str]:
+    # 600 frames in 200-frame rollouts: 3 collections. PPO does num_epochs=2
+    # passes, mini_batch_size=50 (4 mini-batches per epoch). Shrinks num_envs
+    # to 2 for a fast smoke run.
+    return [
+        *BASE_OVERRIDES,
+        "trainer.total_frames=600",
+        "trainer.log_every_n_steps=200",
+        "trainer.num_envs=2",
+        "algorithm.frames_per_batch=200",
+        "algorithm.mini_batch_size=50",
+        "algorithm.num_epochs=2",
+    ]
+
+
+def test_smoke_ppo_breakout():
+    """PPO on ALE/Breakout-v5: pixel obs, Nature CNN, categorical actor + GAE."""
+    pytest.importorskip("ale_py")  # ALE is an optional system dep
+    cfg = load_experiment_cfg("ppo/breakout", _ppo_breakout_overrides())
+    from src.train import _train
+
+    metrics = _train(cfg)
+    assert isinstance(metrics, dict)
+    assert len(metrics) > 0
+
+
 def test_smoke_a2c_halfcheetah():
     """A2C on HalfCheetah-v4: continuous actions, stochastic actor + GAE."""
     pytest.importorskip("mujoco")  # MuJoCo is an optional system dep
