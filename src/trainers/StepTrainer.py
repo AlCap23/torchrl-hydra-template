@@ -42,6 +42,7 @@ class StepTrainer(BaseTrainer):
             max_frames_per_traj=cc.max_frames_per_traj,
             device=self.device,
             storing_device=self.device,
+            compile_policy=cc.compile_policy,
         )
 
     def _training_loop(self) -> dict[str, float]:

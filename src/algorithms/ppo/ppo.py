@@ -95,6 +95,7 @@ class PPOAlgorithm(BaseAlgorithm):
         # --- Data collection ----------------------------------------------
         frames_per_batch: int = 640,
         max_frames_per_traj: int = -1,
+        compile_policy: bool = False,  # torch.compile the policy during collection
     ) -> None:
         super().__init__(device)
         self._make_network = network
@@ -113,6 +114,7 @@ class PPOAlgorithm(BaseAlgorithm):
         self.num_epochs = num_epochs
         self.frames_per_batch = frames_per_batch
         self.max_frames_per_traj = max_frames_per_traj
+        self.compile_policy = compile_policy
 
     # ------------------------------------------------------------------
     # Setup
@@ -120,10 +122,17 @@ class PPOAlgorithm(BaseAlgorithm):
 
     def setup(self, make_env: Callable[[], EnvBase]) -> None:
         # Read env specs from a short-lived proof environment.
+        # ParallelEnv includes the num_envs dimension in the spec shapes,
+        # so we strip the batch dims to get the per-env observation shape
+        # and action spec.
         proof_env = make_env()
+        batch_dims = len(proof_env.batch_size) if proof_env.batch_size else 0
         obs_shape = tuple(proof_env.observation_spec[self.obs_key].shape)
+        obs_shape = obs_shape[batch_dims:]
         action_spec = proof_env.action_spec
         action_dim = int(action_spec.space.n)
+        if batch_dims > 0:
+            action_spec = action_spec[0]  # unbatched spec for ProbabilisticActor
 
         # 1. Shared backbone + two heads from the factory.
         common, actor_head, value_head = self._make_network(obs_shape, action_dim)
@@ -172,6 +181,8 @@ class PPOAlgorithm(BaseAlgorithm):
         self.critic = self.model.get_value_operator()
 
         # 6. PPO loss (clipped surrogate + entropy bonus + critic loss).
+        #    functional=False avoids the overhead of module functionalization
+        #    (intended for meta-RL), which is unnecessary here.
         self.loss_module = ClipPPOLoss(
             actor_network=self.actor,
             critic_network=self.critic,
@@ -181,16 +192,20 @@ class PPOAlgorithm(BaseAlgorithm):
             critic_coeff=self.critic_coeff,
             loss_critic_type=self.loss_critic_type,
             normalize_advantage=self.normalize_advantage,
+            functional=False,
         )
 
         # 7. GAE advantage estimator. Applied to the rollout once per
         #    iteration (under no_grad) so its outputs feed the loss as fixed
         #    targets, not gradient-tracked tensors.
+        #    vectorized=True parallelises the GAE computation across the
+        #    batch dimension (beneficial with multiple parallel envs).
         self.adv_module = GAE(
             gamma=self.gamma,
             lmbda=self.gae_lambda,
             value_network=self.critic,
             average_gae=False,
+            vectorized=True,
             device=self.device,
         )
 
@@ -214,6 +229,7 @@ class PPOAlgorithm(BaseAlgorithm):
             frames_per_batch=self.frames_per_batch,
             init_random_frames=0,
             max_frames_per_traj=self.max_frames_per_traj,
+            compile_policy=self.compile_policy,
         )
 
     # ------------------------------------------------------------------
@@ -241,7 +257,6 @@ class PPOAlgorithm(BaseAlgorithm):
 
         for _epoch in range(self.num_epochs):
             for mb in self.data_buffer:
-                mb = mb.to(self.device)
                 loss_td = self.loss_module(mb)
                 loss = (
                     loss_td["loss_objective"]

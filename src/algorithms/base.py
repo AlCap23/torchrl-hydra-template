@@ -39,6 +39,7 @@ class CollectorConfig:
     frames_per_batch: int
     init_random_frames: int = 0
     max_frames_per_traj: int = -1  # -1 = no limit
+    compile_policy: bool = False  # torch.compile the policy during collection
 
 
 class BaseAlgorithm(ABC):
