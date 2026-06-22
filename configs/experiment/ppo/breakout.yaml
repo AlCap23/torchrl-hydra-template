@@ -1,5 +1,6 @@
 # @package _global_
 # PPO on Atari Breakout — Nature CNN, categorical actor + GAE.
+# Standard Atari PPO settings (Schulman et al. 2017, SB3 RL Zoo).
 # Algorithm hyperparameters live in configs/algorithm/ppo_atari.yaml;
 # only trainer-side settings are overridden here.
 defaults:
@@ -10,9 +11,9 @@ defaults:
   - _self_
 
 trainer:
-  total_frames: 10_000_000
+  total_frames: 10_000_000  # standard for Atari (PPO paper, SB3)
   seed: 42
   accelerator: gpu
   devices: [0]
-  num_envs: 8
+  num_envs: 8               # 8 parallel envs (PPO paper, SB3)
   log_every_n_steps: 10_000
