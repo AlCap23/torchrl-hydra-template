@@ -1,17 +1,12 @@
 _target_: src.algorithms.ppo.PPOAlgorithm
 
-# Callable factories (override via nested configs; requires ``instantiate(cfg.algorithm)``).
-actor_network:
+# Callable factory returning (common, actor_head, value_head).
+# ``common``: MLP backbone obs -> hidden (width = num_cells[-1])
+# ``actor_head``: Linear hidden -> action_dim logits
+# ``value_head``: Linear hidden -> 1
+network:
   _partial_: true
-  _target_: src.networks.make_mlp_ppo_actor
-  num_cells: [64, 64]
-  activation_class:
-    _target_: hydra.utils.get_class
-    path: torch.nn.Tanh
-
-value_network:
-  _partial_: true
-  _target_: src.networks.make_mlp_ppo_value
+  _target_: src.networks.make_mlp_ppo_shared
   num_cells: [64, 64]
   activation_class:
     _target_: hydra.utils.get_class

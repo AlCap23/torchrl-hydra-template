@@ -3,21 +3,13 @@ _target_: src.algorithms.ppo.PPOAlgorithm
 # Pixel observations: read obs from the "pixels" tensordict key.
 obs_key: pixels
 
-# Nature-style ConvNet -> MLP for both actor (logits) and critic (value).
-actor_network:
+# Shared Nature-CNN backbone + two linear heads (actor logits, value).
+# ``common``: ConvNet -> MLP, obs -> hidden (width = num_cells_mlp[-1])
+# ``actor_head``: Linear hidden -> action_dim logits
+# ``value_head``: Linear hidden -> 1
+network:
   _partial_: true
-  _target_: src.networks.make_nature_cnn_ppo_actor
-  num_cells_cnn: [32, 64, 64]
-  kernel_sizes: [8, 4, 3]
-  strides: [4, 2, 1]
-  num_cells_mlp: [512]
-  activation_class:
-    _target_: hydra.utils.get_class
-    path: torch.nn.ReLU
-
-value_network:
-  _partial_: true
-  _target_: src.networks.make_nature_cnn_ppo_value
+  _target_: src.networks.make_nature_cnn_ppo_shared
   num_cells_cnn: [32, 64, 64]
   kernel_sizes: [8, 4, 3]
   strides: [4, 2, 1]

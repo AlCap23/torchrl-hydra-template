@@ -118,51 +118,39 @@ def make_mlp_a2c_value(
     )
 
 
-def make_mlp_ppo_actor(
+def make_mlp_ppo_shared(
     obs_shape: Sequence[int],
     action_dim: int,
     *,
     num_cells: Sequence[int],
     activation_class: Type[nn.Module],
-) -> nn.Module:
-    """MLP body for a PPO discrete-action (categorical) actor.
+) -> tuple[nn.Module, nn.Module, nn.Module]:
+    """Shared MLP backbone + separate actor/value heads for PPO.
 
-    Returns an MLP mapping the flattened observation to ``action_dim`` raw
-    logits. The algorithm wraps this with a ``ProbabilisticActor`` using
-    ``OneHotCategorical`` as the distribution class, so this factory must NOT
-    apply softmax itself.
+    Returns ``(common, actor_head, value_head)``:
+      - ``common``:  MLP mapping the flattened observation to a hidden vector
+        of width ``num_cells[-1]``.
+      - ``actor_head``: ``nn.Linear`` mapping the hidden vector to
+        ``action_dim`` raw logits.
+      - ``value_head``: ``nn.Linear`` mapping the hidden vector to a single
+        scalar V(s).
+
+    The algorithm wraps these in an ``ActorValueOperator`` so the backbone
+    is shared between the policy and value estimation.
     """
-    return MLP(
+    hidden_dim = num_cells[-1]
+    common = MLP(
         in_features=int(math.prod(obs_shape)),
-        out_features=int(action_dim),
-        num_cells=list(num_cells),
+        out_features=hidden_dim,
+        num_cells=list(num_cells)[:-1],
         activation_class=activation_class,
     )
+    actor_head = nn.Linear(hidden_dim, action_dim)
+    value_head = nn.Linear(hidden_dim, 1)
+    return common, actor_head, value_head
 
 
-def make_mlp_ppo_value(
-    obs_shape: Sequence[int],
-    action_dim: int,
-    *,
-    num_cells: Sequence[int],
-    activation_class: Type[nn.Module],
-) -> nn.Module:
-    """MLP body for a PPO state-value critic.
-
-    Takes ``(obs_shape, action_dim)`` for signature parity with the actor
-    factory; ``action_dim`` is unused — the critic estimates V(s) only.
-    Returns an MLP mapping the flattened observation to a single value.
-    """
-    del action_dim  # signature parity with actor factory
-    return MLP(
-        in_features=int(math.prod(obs_shape)),
-        out_features=1,
-        num_cells=list(num_cells),
-        activation_class=activation_class,
-    )
-
-
-def make_nature_cnn_ppo_actor(
+def make_nature_cnn_ppo_shared(
     obs_shape: Sequence[int],
     action_dim: int,
     *,
@@ -171,13 +159,16 @@ def make_nature_cnn_ppo_actor(
     strides: Sequence[int] = (4, 2, 1),
     num_cells_mlp: Sequence[int] = (512,),
     activation_class: Type[nn.Module] = nn.ReLU,
-) -> nn.Module:
-    """Nature-style ConvNet -> MLP actor for PPO on Atari (discrete actions).
+) -> tuple[nn.Module, nn.Module, nn.Module]:
+    """Shared Nature-CNN backbone + separate actor/value heads for PPO on Atari.
 
-    Returns ``nn.Sequential(cnn, mlp)`` mapping image observations to
-    ``action_dim`` raw logits. The algorithm wraps this with a
-    ``ProbabilisticActor`` using ``OneHotCategorical``, so this factory
-    must NOT apply softmax itself.
+    Returns ``(common, actor_head, value_head)``:
+      - ``common``: ``nn.Sequential(cnn, mlp)`` mapping image observations to
+        a hidden vector of width ``num_cells_mlp[-1]``.
+      - ``actor_head``: ``nn.Linear`` mapping the hidden vector to
+        ``action_dim`` raw logits.
+      - ``value_head``: ``nn.Linear`` mapping the hidden vector to a single
+        scalar V(s).
     """
     cnn = ConvNet(
         activation_class=activation_class,
@@ -187,47 +178,19 @@ def make_nature_cnn_ppo_actor(
     )
     with torch.no_grad():
         cnn_out = cnn(torch.zeros(1, *obs_shape))
-    mlp = MLP(
-        in_features=cnn_out.shape[-1],
-        out_features=int(action_dim),
-        num_cells=list(num_cells_mlp),
-        activation_class=activation_class,
+    hidden_dim = num_cells_mlp[-1]
+    common = nn.Sequential(
+        cnn,
+        MLP(
+            in_features=cnn_out.shape[-1],
+            out_features=hidden_dim,
+            num_cells=list(num_cells_mlp)[:-1],
+            activation_class=activation_class,
+        ),
     )
-    return nn.Sequential(cnn, mlp)
-
-
-def make_nature_cnn_ppo_value(
-    obs_shape: Sequence[int],
-    action_dim: int,
-    *,
-    num_cells_cnn: Sequence[int] = (32, 64, 64),
-    kernel_sizes: Sequence[int] = (8, 4, 3),
-    strides: Sequence[int] = (4, 2, 1),
-    num_cells_mlp: Sequence[int] = (512,),
-    activation_class: Type[nn.Module] = nn.ReLU,
-) -> nn.Module:
-    """Nature-style ConvNet -> MLP critic for PPO on Atari.
-
-    Shares the same CNN architecture as the actor but outputs a single
-    scalar V(s). ``action_dim`` is accepted for signature parity with the
-    actor factory but is unused.
-    """
-    del action_dim  # signature parity with actor factory
-    cnn = ConvNet(
-        activation_class=activation_class,
-        num_cells=list(num_cells_cnn),
-        kernel_sizes=list(kernel_sizes),
-        strides=list(strides),
-    )
-    with torch.no_grad():
-        cnn_out = cnn(torch.zeros(1, *obs_shape))
-    mlp = MLP(
-        in_features=cnn_out.shape[-1],
-        out_features=1,
-        num_cells=list(num_cells_mlp),
-        activation_class=activation_class,
-    )
-    return nn.Sequential(cnn, mlp)
+    actor_head = nn.Linear(hidden_dim, action_dim)
+    value_head = nn.Linear(hidden_dim, 1)
+    return common, actor_head, value_head
 
 
 def NatureDQN(

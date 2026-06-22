@@ -17,8 +17,10 @@ Pseudocode:
                 One backward + step with summed (L^CLIP + L^VF + L^S)
 
 This implementation uses ``OneHotCategorical`` for discrete action spaces.
-The actor outputs raw logits; the distribution is built by the
-``ProbabilisticActor`` wrapper.
+The actor and value function share a common backbone via
+``ActorValueOperator`` (see the torchrl ClipPPOLoss docs):
+the backbone maps the observation to a hidden embedding, and two separate
+heads produce action logits and a scalar value estimate respectively.
 """
 from __future__ import annotations
 
@@ -33,12 +35,18 @@ from torchrl.data import LazyTensorStorage, TensorDictReplayBuffer
 from torchrl.data.replay_buffers.samplers import SamplerWithoutReplacement
 from torchrl.envs import EnvBase
 from torchrl.envs.utils import ExplorationType
-from torchrl.modules import OneHotCategorical, ProbabilisticActor, ValueOperator
+from torchrl.modules import (
+    ActorValueOperator,
+    OneHotCategorical,
+    ProbabilisticActor,
+    SafeModule,
+    ValueOperator,
+)
 from torchrl.objectives import ClipPPOLoss
 from torchrl.objectives.value import GAE
 
 from src.algorithms.base import BaseAlgorithm, CollectorConfig, TrainingState
-from src.networks import make_mlp_ppo_actor, make_mlp_ppo_value
+from src.networks import make_mlp_ppo_shared
 
 
 class PPOAlgorithm(BaseAlgorithm):
@@ -48,25 +56,25 @@ class PPOAlgorithm(BaseAlgorithm):
     mini-batch updates (sampled without replacement) and discarded. No
     long-term replay buffer, no target networks, no warm-up phase.
 
-    The actor is a categorical (``OneHotCategorical``) policy over discrete
-    actions. The critic estimates V(s) via a separate MLP.
+    The actor and critic share a common backbone (MLP or CNN). The backbone
+    produces a hidden embedding from the observation; a policy head maps it
+    to categorical logits and a value head maps it to a scalar V(s).
     """
 
     def __init__(
         self,
         device: torch.device | None = None,
         *,
-        # --- Design choices: factories injected as Callables ---------------
-        # Actor factory called as ``factory(obs_shape, action_dim)`` in ``setup``.
-        # Must output ``action_dim`` raw logits (no softmax); the
-        # ``ProbabilisticActor`` wraps them in a ``OneHotCategorical``.
-        actor_network: Callable[[tuple[int, ...], int], nn.Module] = functools.partial(
-            make_mlp_ppo_actor,
-            num_cells=[64, 64],
-            activation_class=nn.Tanh,
-        ),
-        value_network: Callable[[tuple[int, ...], int], nn.Module] = functools.partial(
-            make_mlp_ppo_value,
+        # --- Design choices: factory injected as a Callable ----------------
+        # Factory called as ``factory(obs_shape, action_dim)`` in ``setup``.
+        # Must return ``(common, actor_head, value_head)`` where:
+        #   - ``common``:  nn.Module mapping obs -> hidden embedding
+        #   - ``actor_head``: nn.Linear mapping hidden -> action_dim logits
+        #   - ``value_head``:  nn.Linear mapping hidden -> 1
+        network: Callable[
+            [tuple[int, ...], int], tuple[nn.Module, nn.Module, nn.Module]
+        ] = functools.partial(
+            make_mlp_ppo_shared,
             num_cells=[64, 64],
             activation_class=nn.Tanh,
         ),
@@ -89,8 +97,7 @@ class PPOAlgorithm(BaseAlgorithm):
         max_frames_per_traj: int = -1,
     ) -> None:
         super().__init__(device)
-        self._make_actor_network = actor_network
-        self._make_value_network = value_network
+        self._make_network = network
         self.obs_key = obs_key
         self.lr = lr
         self.weight_decay = weight_decay
@@ -118,31 +125,53 @@ class PPOAlgorithm(BaseAlgorithm):
         action_spec = proof_env.action_spec
         action_dim = int(action_spec.space.n)
 
-        # 1. Stochastic actor: MLP -> logits -> OneHotCategorical.
-        actor_mlp = self._make_actor_network(obs_shape, action_dim).to(self.device)
-        actor_module = TensorDictModule(
-            actor_mlp,
+        # 1. Shared backbone + two heads from the factory.
+        common, actor_head, value_head = self._make_network(obs_shape, action_dim)
+        common = common.to(self.device)
+        actor_head = actor_head.to(self.device)
+        value_head = value_head.to(self.device)
+
+        # 2. Wrap the common backbone as a TensorDictModule writing "hidden".
+        common_operator = SafeModule(
+            module=common,
             in_keys=[self.obs_key],
+            out_keys=["hidden"],
+        )
+
+        # 3. Policy head: hidden -> logits -> OneHotCategorical.
+        actor_head_module = TensorDictModule(
+            actor_head,
+            in_keys=["hidden"],
             out_keys=["logits"],
         )
-        self.actor = ProbabilisticActor(
-            module=actor_module,
+        policy_operator = ProbabilisticActor(
+            module=actor_head_module,
             spec=action_spec,
             in_keys=["logits"],
             distribution_class=OneHotCategorical,
             return_log_prob=True,
             default_interaction_type=ExplorationType.RANDOM,
+        )
+
+        # 4. Value head: hidden -> scalar V(s).
+        value_operator = ValueOperator(
+            module=value_head,
+            in_keys=["hidden"],
+        )
+
+        # 5. Combine into a single ActorValueOperator so the backbone is
+        #    shared and called once per forward pass.
+        self.model = ActorValueOperator(
+            common_operator=common_operator,
+            policy_operator=policy_operator,
+            value_operator=value_operator,
         ).to(self.device)
 
-        # 2. State-value critic. ``ValueOperator`` writes ``state_value``,
-        #    the key both ``GAE`` and ``PPOLoss`` consume by default.
-        value_mlp = self._make_value_network(obs_shape, action_dim).to(self.device)
-        self.critic = ValueOperator(
-            module=value_mlp,
-            in_keys=[self.obs_key],
-        ).to(self.device)
+        # Standalone operators for collector, GAE, and loss.
+        self.actor = self.model.get_policy_operator()
+        self.critic = self.model.get_value_operator()
 
-        # 3. PPO loss (clipped surrogate + entropy bonus + critic loss).
+        # 6. PPO loss (clipped surrogate + entropy bonus + critic loss).
         self.loss_module = ClipPPOLoss(
             actor_network=self.actor,
             critic_network=self.critic,
@@ -154,7 +183,7 @@ class PPOAlgorithm(BaseAlgorithm):
             normalize_advantage=self.normalize_advantage,
         )
 
-        # 4. GAE advantage estimator. Applied to the rollout once per
+        # 7. GAE advantage estimator. Applied to the rollout once per
         #    iteration (under no_grad) so its outputs feed the loss as fixed
         #    targets, not gradient-tracked tensors.
         self.adv_module = GAE(
@@ -165,7 +194,7 @@ class PPOAlgorithm(BaseAlgorithm):
             device=self.device,
         )
 
-        # 5. On-policy mini-batch buffer: holds exactly one rollout, sampled
+        # 8. On-policy mini-batch buffer: holds exactly one rollout, sampled
         #    without replacement so a single epoch covers each sample once.
         self.data_buffer = TensorDictReplayBuffer(
             storage=LazyTensorStorage(self.frames_per_batch, device=self.device),
@@ -173,7 +202,7 @@ class PPOAlgorithm(BaseAlgorithm):
             batch_size=self.mini_batch_size,
         )
 
-        # 6. Single Adam over actor + critic params (disjoint sets).
+        # 9. Single Adam over all shared + head params.
         self.optimizer = torch.optim.Adam(
             self.loss_module.parameters(),
             lr=self.lr,
