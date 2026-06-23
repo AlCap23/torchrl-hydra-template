@@ -20,12 +20,12 @@
     },
     {
       "id": "MJUe",
-      "code_hash": "8d07236936deb1fd0d271f0b1710a4e6",
+      "code_hash": "5c8a93d17b91a92c7c04f0973d2be3fe",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/plain": ""
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"proximal-policy-optimization\">Proximal Policy Optimization</h1>\n<span class=\"paragraph\"><em>Introduction to Deep Reinforcement Learning</em></span>\n<span class=\"paragraph\"><em>Carl Julius Martensen</em></span>\n<span class=\"paragraph\"><em>23/06/2026</em></span></span>"
           }
         }
       ],
@@ -33,12 +33,12 @@
     },
     {
       "id": "vblA",
-      "code_hash": "537b34c325e05332c24e86e9fb1697af",
+      "code_hash": "f71809f9d9923952680bd35df75120fd",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"ppo-hyperparameter-study\">PPO Hyperparameter Study</h1>\n<span class=\"paragraph\"><strong>CartPole-v1 \u00b7 ClipPPOLoss \u00b7 One-at-a-time sweep</strong></span>\n<span class=\"paragraph\">Shared backbone (MLP) with two heads: actor logits \u2192 <code>OneHotCategorical</code>,\nvalue head \u2192 scalar V(s). Trained with clipped PPO surrogate + GAE.</span>\n<span class=\"paragraph\"><strong>Fixed settings:</strong> 30K frames \u00b7 4 parallel envs \u00b7 <code>frames_per_batch=1024</code> \u00b7\n<code>mini_batch_size=64</code> \u00b7 <code>num_epochs=4</code> \u00b7 eval every 5,120 frames \u00b7 10 eval episodes.</span></span>"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"relation-to-classic-optimization-the-idea\">Relation to \"Classic\" Optimization - The idea</h2>\n<span class=\"paragraph\">Many optimization algorithms tackle the <em>nonlinear program</em></span>\n<marimo-tex class=\"arithmatex\">||[\\min_x f(x) \\\\\n\\text{s.t.} \\quad g(x) \\leq 0||]</marimo-tex><span class=\"paragraph\">by transforming it into a <em>quadratic program</em></span>\n<marimo-tex class=\"arithmatex\">||[\\min_x x^T F x \\\\\n\\text{s.t.} \\quad G x \\leq 0 \\\\\n\\quad \\lvert x - x' \\rvert \\leq \\epsilon ||]</marimo-tex><span class=\"paragraph\">where <marimo-tex class=\"arithmatex\">||(F = \\partial x^2 f(x)|_{x = x'}||)</marimo-tex> and <marimo-tex class=\"arithmatex\">||(G = \\partial x g(x) |_{x = x'}||)</marimo-tex> .</span></span>"
           }
         }
       ],
@@ -46,12 +46,12 @@
     },
     {
       "id": "bkHC",
-      "code_hash": "baf7b6f3503596953c979b05b75aae4c",
+      "code_hash": "c2a41cd67a15dba24ed9bbf8698fa7a5",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"ppo-loss-clip-variant\">PPO Loss (clip variant)</h2>\n<marimo-tex class=\"arithmatex\">||[\\mathcal{L}^{\\text{CLIP}} = -\\mathbb{E}\\!\\left[\n  \\min\\!\\big(r_t \\hat{A}_t,\\;\n  \\text{clip}(r_t, 1{-}\\varepsilon, 1{+}\\varepsilon)\\, \\hat{A}_t\\big)\n\\right]||]</marimo-tex><span class=\"paragraph\">$$\\mathcal{L} = \\mathcal{L}^{\\text{CLIP}}</span>\n<div class=\"language-maxima highlight\"><pre><span></span><code><span class=\"o\">+</span><span class=\"w\"> </span><span class=\"nv\">c_v</span><span class=\"w\"> </span>\\<span class=\"p\">,</span><span class=\"w\"> </span>\\<span class=\"nv\">mathcal</span><span class=\"p\">{</span><span class=\"nv\">L</span><span class=\"p\">}</span><span class=\"o\">^</span><span class=\"p\">{</span>\\<span class=\"nv\">text</span><span class=\"p\">{</span><span class=\"nv\">VF</span><span class=\"p\">}}</span>\n\n<span class=\"o\">+</span><span class=\"w\"> </span><span class=\"nv\">c_</span><span class=\"p\">{</span>\\<span class=\"nv\">text</span><span class=\"p\">{</span><span class=\"nv\">ent</span><span class=\"p\">}}</span><span class=\"w\"> </span>\\<span class=\"p\">,</span><span class=\"w\"> </span>\\<span class=\"nv\">mathcal</span><span class=\"p\">{</span><span class=\"nv\">H</span><span class=\"p\">}[</span>\\<span class=\"nv\">pi</span><span class=\"p\">]$$</span>\n</code></pre></div>\n<ul>\n<li><marimo-tex class=\"arithmatex\">||(r_t = \\exp(\\log \\pi_\\theta - \\log \\pi_{\\theta_{\\text{old}}})||)</marimo-tex> \u2014 importance ratio</li>\n<li><marimo-tex class=\"arithmatex\">||(\\hat{A}_t||)</marimo-tex> \u2014 GAE advantage, <marimo-tex class=\"arithmatex\">||(\\lambda||)</marimo-tex> controls bias/variance tradeoff</li>\n<li><marimo-tex class=\"arithmatex\">||(\\varepsilon||)</marimo-tex> clips the ratio \u2192 trust region</li>\n<li><marimo-tex class=\"arithmatex\">||(c_v||)</marimo-tex> balances value-function learning</li>\n<li><marimo-tex class=\"arithmatex\">||(c_{\\text{ent}}||)</marimo-tex> encourages exploration</li>\n</ul></span>"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"bridge-trust-region-clipping\">Bridge: Trust Region \u2192 Clipping</h2>\n<span class=\"paragraph\">In policy optimisation, set <marimo-tex class=\"arithmatex\">||(x \\leftrightarrow \\theta||)</marimo-tex> and <marimo-tex class=\"arithmatex\">||(f \\leftrightarrow -J(\\theta)||)</marimo-tex>.\n<strong>TRPO</strong> (Schulman 2015) formalises the trust-region idea with a KL constraint:</span>\n<marimo-tex class=\"arithmatex\">||[\\max_\\theta \\underbrace{\\mathbb{E}_{t}\\!\\left[\\frac{\\pi_\\theta(a_t|s_t)}{\\pi_{\\theta_\\text{old}}(a_t|s_t)} A_t\\right]}_{\\mathcal{L}(\\theta_\\text{old},\\,\\theta)} \\quad\\text{s.t.}\\quad D_\\text{KL}\\!\\left(\\pi_{\\theta_\\text{old}} \\,\\|\\, \\pi_\\theta\\right) \\leq \\delta||]</marimo-tex><span class=\"paragraph\">The ratio <marimo-tex class=\"arithmatex\">||(r_t(\\theta) = \\dfrac{\\pi_\\theta(a_t|s_t)}{\\pi_{\\theta_\\text{old}}(a_t|s_t)}||)</marimo-tex> is the policy-space analogue of <marimo-tex class=\"arithmatex\">||(\\|x - x'\\|||)</marimo-tex>:\n<marimo-tex class=\"arithmatex\">||(r_t = 1||)</marimo-tex> means the policy is unchanged; <marimo-tex class=\"arithmatex\">||(r_t \\gg 1||)</marimo-tex> means that action became much more likely.</span>\n<span class=\"paragraph\"><strong>PPO</strong> (Schulman 2017) swaps the expensive conjugate-gradient KL step for a simple <strong>clip</strong>:</span>\n<marimo-tex class=\"arithmatex\">||[\\mathcal{L}^\\text{CLIP}(\\theta) = \\mathbb{E}_t\\!\\left[\\min\\!\\left(r_t(\\theta)\\, A_t,\\;\\operatorname{clip}\\!\\left(r_t(\\theta),\\,1-\\varepsilon,\\,1+\\varepsilon\\right) A_t\\right)\\right]||]</marimo-tex><span class=\"paragraph\">The <code>min</code> is a one-sided barrier:</span>\n<ul>\n<li><marimo-tex class=\"arithmatex\">||(A_t &gt; 0||)</marimo-tex> (good action): gain is <strong>capped</strong> at <marimo-tex class=\"arithmatex\">||(r_t = 1+\\varepsilon||)</marimo-tex> \u2014 no incentive to make the action <em>much</em> more likely.</li>\n<li><marimo-tex class=\"arithmatex\">||(A_t &lt; 0||)</marimo-tex> (bad action): penalty is <strong>floored</strong> at <marimo-tex class=\"arithmatex\">||(r_t = 1-\\varepsilon||)</marimo-tex> \u2014 no incentive to keep penalising the action further.</li>\n</ul>\n<table>\n<thead>\n<tr>\n<th>Classic QP</th>\n<th>TRPO</th>\n<th>PPO</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><marimo-tex class=\"arithmatex\">||(\\|x - x'\\| \\leq \\epsilon||)</marimo-tex> (hard)</td>\n<td><marimo-tex class=\"arithmatex\">||(D_\\text{KL} \\leq \\delta||)</marimo-tex> (hard)</td>\n<td><marimo-tex class=\"arithmatex\">||(r_t \\in [1-\\varepsilon,\\,1+\\varepsilon]||)</marimo-tex> (soft)</td>\n</tr>\n<tr>\n<td>Quadratic solve</td>\n<td>Conjugate gradient</td>\n<td>First-order Adam</td>\n</tr>\n</tbody>\n</table></span>"
           }
         }
       ],
@@ -59,12 +59,12 @@
     },
     {
       "id": "lEQa",
-      "code_hash": "9b0b267088471cb49004592bfa4276ef",
+      "code_hash": "e7d17536074e3d47444130c9d5c295d2",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"raw-data-chart-builder\">Raw Data &amp; Chart Builder</h2>\n<span class=\"paragraph\">Click the <strong>chart builder</strong> button (bottom-left of the table below) to\nexplore the data interactively \u2014 pick X, Y, color, mark type, and marimo\ngenerates Altair/Vega-Lite code you can paste into a new cell.</span>\n<span class=\"paragraph\">No Altair import needed; the chart builder is built into marimo.</span></span>"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"algorithm\">Algorithm</h2>\n<span class=\"paragraph\"><strong>Initialise</strong> policy <marimo-tex class=\"arithmatex\">||(\\pi(\\cdot|s;\\theta)||)</marimo-tex> and value function <marimo-tex class=\"arithmatex\">||(V(s;\\phi)||)</marimo-tex></span>\n<span class=\"paragraph\"><strong>For</strong> each iteration:</span>\n<ol>\n<li>Collect <marimo-tex class=\"arithmatex\">||(N||)</marimo-tex> transitions <marimo-tex class=\"arithmatex\">||((s_t, a_t, r_t, s_{t+1})||)</marimo-tex> using <marimo-tex class=\"arithmatex\">||(\\pi_{\\theta_\\text{old}}||)</marimo-tex></li>\n<li>Compute <strong>GAE</strong> advantages and value targets (no gradient):</li>\n</ol>\n<marimo-tex class=\"arithmatex\">||[\\delta_t = r_t + \\gamma V(s_{t+1}) - V(s_t), \\qquad\n  A_t = \\sum_{k=0}^{\\infty}(\\gamma\\lambda)^k \\delta_{t+k}, \\qquad\n  V_t^\\text{target} = A_t + V(s_t)||]</marimo-tex><ol start=\"3\">\n<li><strong>Normalise</strong> advantages over the full rollout: <marimo-tex class=\"arithmatex\">||(\\hat{A}_t = (A_t - \\mu_A)\\,/\\,(\\sigma_A + 10^{-8})||)</marimo-tex></li>\n<li><strong>For</strong> <marimo-tex class=\"arithmatex\">||(K||)</marimo-tex> epochs, <strong>for</strong> each mini-batch <marimo-tex class=\"arithmatex\">||(\\mathcal{B}||)</marimo-tex> (without replacement):</li>\n</ol>\n<marimo-tex class=\"arithmatex\">||[r_t = \\exp\\!\\bigl(\\log\\pi_\\theta(a_t|s_t) - \\log\\pi_{\\theta_\\text{old}}(a_t|s_t)\\bigr)||]</marimo-tex><marimo-tex class=\"arithmatex\">||[\\mathcal{L} = \\underbrace{-\\mathbb{E}_\\mathcal{B}\\!\\left[\\min\\!\\left(r_t \\hat{A}_t,\\;\\operatorname{clip}(r_t, 1-\\varepsilon, 1+\\varepsilon)\\hat{A}_t\\right)\\right]}_{\\text{policy}} + c_1\\underbrace{\\mathbb{E}_\\mathcal{B}\\!\\left[\\left(V_\\phi(s_t) - V_t^\\text{target}\\right)^2\\right]}_{\\text{critic}} - c_2\\underbrace{H\\!\\left[\\pi_\\theta(\\cdot|s_t)\\right]}_{\\text{entropy}}||]</marimo-tex><marimo-tex class=\"arithmatex\">||[\\theta,\\phi \\;\\leftarrow\\; \\text{Adam}\\!\\left(\\nabla_{\\theta,\\phi}\\,\\mathcal{L}\\right)||]</marimo-tex><ol start=\"5\">\n<li>Set <marimo-tex class=\"arithmatex\">||(\\theta_\\text{old} \\leftarrow \\theta||)</marimo-tex> and <strong>discard</strong> the rollout data (on-policy)</li>\n</ol></span>"
           }
         }
       ],
@@ -72,68 +72,60 @@
     },
     {
       "id": "PKri",
-      "code_hash": "92c822169be3307f3590ca117eea6e2a",
+      "code_hash": "f60772b8731079af07ed68a6ebdbac71",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/html": "<marimo-ui-element object-id='PKri-0' random-id='6176bd55-1040-9717-a460-744891fc9611'><marimo-table data-initial-value='[]' data-label='null' data-data='&quot;[{&#92;&quot;_marimo_row_id&#92;&quot;:0,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:5120,&#92;&quot;eval_return_mean&#92;&quot;:43.900001525878906,&#92;&quot;eval_return_std&#92;&quot;:6.081849098205566,&#92;&quot;train_loss_objective&#92;&quot;:-0.001353591796942,&#92;&quot;train_loss_critic&#92;&quot;:5.338545799255371,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:1,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:10240,&#92;&quot;eval_return_mean&#92;&quot;:100.6999969482422,&#92;&quot;eval_return_std&#92;&quot;:72.39713287353516,&#92;&quot;train_loss_objective&#92;&quot;:-0.0026594195514917,&#92;&quot;train_loss_critic&#92;&quot;:6.583603382110596,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:2,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:15360,&#92;&quot;eval_return_mean&#92;&quot;:160.10000610351562,&#92;&quot;eval_return_std&#92;&quot;:88.56190490722656,&#92;&quot;train_loss_objective&#92;&quot;:-0.0012562567135319,&#92;&quot;train_loss_critic&#92;&quot;:7.813446521759033,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:3,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:20480,&#92;&quot;eval_return_mean&#92;&quot;:250.6000061035156,&#92;&quot;eval_return_std&#92;&quot;:115.3970947265625,&#92;&quot;train_loss_objective&#92;&quot;:-0.0019363655010238,&#92;&quot;train_loss_critic&#92;&quot;:8.202999114990234,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:4,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:25600,&#92;&quot;eval_return_mean&#92;&quot;:417.5,&#92;&quot;eval_return_std&#92;&quot;:133.6016082763672,&#92;&quot;train_loss_objective&#92;&quot;:-0.0019418760202825,&#92;&quot;train_loss_critic&#92;&quot;:11.410497665405272,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:5,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.05,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:30720,&#92;&quot;eval_return_mean&#92;&quot;:411.7000122070313,&#92;&quot;eval_return_std&#92;&quot;:140.70619201660156,&#92;&quot;train_loss_objective&#92;&quot;:-0.0015049374196678,&#92;&quot;train_loss_critic&#92;&quot;:6.706638336181641,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:6,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:5120,&#92;&quot;eval_return_mean&#92;&quot;:99.5,&#92;&quot;eval_return_std&#92;&quot;:43.30575942993164,&#92;&quot;train_loss_objective&#92;&quot;:-0.0017073595663532,&#92;&quot;train_loss_critic&#92;&quot;:5.589599609375,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:7,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:10240,&#92;&quot;eval_return_mean&#92;&quot;:94.0,&#92;&quot;eval_return_std&#92;&quot;:34.182518005371094,&#92;&quot;train_loss_objective&#92;&quot;:-0.0014379156054928,&#92;&quot;train_loss_critic&#92;&quot;:8.946059226989746,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:8,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:15360,&#92;&quot;eval_return_mean&#92;&quot;:388.5,&#92;&quot;eval_return_std&#92;&quot;:138.58831787109375,&#92;&quot;train_loss_objective&#92;&quot;:-0.0007594233611598,&#92;&quot;train_loss_critic&#92;&quot;:10.024480819702148,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:9,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:20480,&#92;&quot;eval_return_mean&#92;&quot;:225.8000030517578,&#92;&quot;eval_return_std&#92;&quot;:109.13375854492188,&#92;&quot;train_loss_objective&#92;&quot;:2.8917216695845127e-05,&#92;&quot;train_loss_critic&#92;&quot;:7.509417533874512,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:10,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:25600,&#92;&quot;eval_return_mean&#92;&quot;:233.1000061035156,&#92;&quot;eval_return_std&#92;&quot;:96.98619842529295,&#92;&quot;train_loss_objective&#92;&quot;:0.0004035418387502,&#92;&quot;train_loss_critic&#92;&quot;:3.5610058307647705,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:11,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.1,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:30720,&#92;&quot;eval_return_mean&#92;&quot;:486.2999877929688,&#92;&quot;eval_return_std&#92;&quot;:30.768129348754883,&#92;&quot;train_loss_objective&#92;&quot;:0.0002550216740928,&#92;&quot;train_loss_critic&#92;&quot;:6.425626754760742,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:12,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.2,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:5120,&#92;&quot;eval_return_mean&#92;&quot;:256.0,&#92;&quot;eval_return_std&#92;&quot;:199.29263305664065,&#92;&quot;train_loss_objective&#92;&quot;:-0.0009743062546476,&#92;&quot;train_loss_critic&#92;&quot;:6.141575813293457,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:13,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.2,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:10240,&#92;&quot;eval_return_mean&#92;&quot;:417.2000122070313,&#92;&quot;eval_return_std&#92;&quot;:144.17027282714844,&#92;&quot;train_loss_objective&#92;&quot;:8.108728798106313e-05,&#92;&quot;train_loss_critic&#92;&quot;:10.306379318237305,&#92;&quot;train_loss_entropy&#92;&quot;:0.0},{&#92;&quot;_marimo_row_id&#92;&quot;:14,&#92;&quot;param_name&#92;&quot;:&#92;&quot;clip_epsilon&#92;&quot;,&#92;&quot;param_value&#92;&quot;:0.2,&#92;&quot;seed&#92;&quot;:0,&#92;&quot;step&#92;&quot;:15360,&#92;&quot;eval_return_mean&#92;&quot;:494.8999938964844,&#92;&quot;eval_return_std&#92;&quot;:16.12761688232422,&#92;&quot;train_loss_objective&#92;&quot;:-0.0025822643656283,&#92;&quot;train_loss_critic&#92;&quot;:9.913293838500977,&#92;&quot;train_loss_entropy&#92;&quot;:0.0}]&quot;' data-total-rows='120' data-total-columns='9' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='true' data-page-size='15' data-field-types='[[&quot;param_name&quot;,[&quot;string&quot;,&quot;object&quot;]],[&quot;param_value&quot;,[&quot;number&quot;,&quot;float64&quot;]],[&quot;seed&quot;,[&quot;integer&quot;,&quot;int64&quot;]],[&quot;step&quot;,[&quot;integer&quot;,&quot;int64&quot;]],[&quot;eval_return_mean&quot;,[&quot;number&quot;,&quot;float64&quot;]],[&quot;eval_return_std&quot;,[&quot;number&quot;,&quot;float64&quot;]],[&quot;train_loss_objective&quot;,[&quot;number&quot;,&quot;float64&quot;]],[&quot;train_loss_critic&quot;,[&quot;number&quot;,&quot;float64&quot;]],[&quot;train_loss_entropy&quot;,[&quot;number&quot;,&quot;float64&quot;]]]' data-selection='&quot;multi&quot;' data-show-filters='true' data-show-download='true' data-show-column-summaries='true' data-show-data-types='true' data-show-page-size-selector='true' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='[]' data-hidden-columns='[]' data-has-stable-row-id='true' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>"
-          }
-        }
-      ],
-      "console": [
-        {
-          "type": "stream",
-          "name": "stderr",
-          "text": "\u001b[33m[W 260622 22:14:58 altair_transformer:82]\u001b(B\u001b[m Failed to convert data to arrow format, falling back to CSV: No module named 'pyarrow'\n",
-          "mimetype": "text/plain"
-        }
-      ]
-    },
-    {
-      "id": "nWHF",
-      "code_hash": "bd34317d3f625d64a9a6aacf7608a9da",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"summary-grid-final-eval-return-across-all-parameters\">Summary Grid \u2014 Final Eval Return across all parameters</h2></span>"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"implementation\">Implementation</h2>\n<span class=\"paragraph\"><strong>Shared backbone.</strong> Actor and critic share a common MLP via TorchRL's <code>ActorValueOperator</code>.\nThe backbone runs once per forward pass and feeds two separate linear heads:</span>\n<div class=\"language-objective-c codehilite\"><pre><span></span><code><span class=\"n\">obs</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"p\">[</span><span class=\"n\">backbone</span><span class=\"w\"> </span><span class=\"n\">MLP</span><span class=\"p\">]</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">hidden</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"p\">[</span><span class=\"n\">actor</span><span class=\"w\"> </span><span class=\"n\">head</span><span class=\"p\">]</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">logits</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">OneHotCategorical</span><span class=\"p\">(</span><span class=\"n\">a</span><span class=\"p\">)</span>\n<span class=\"w\">                                   </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"p\">[</span><span class=\"n\">value</span><span class=\"w\"> </span><span class=\"n\">head</span><span class=\"p\">]</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">V</span><span class=\"p\">(</span><span class=\"n\">s</span><span class=\"p\">)</span>\n</code></pre></div>\n<span class=\"paragraph\"><strong>Factory pattern.</strong> The network is injected as <code>network(obs_shape, action_dim) \u2192 (common, actor_head, value_head)</code>.\nDefault: 2-layer Tanh MLP (<code>[64, 64]</code>).\nAtari variant: <code>make_nature_cnn_ppo_shared</code> \u2014 Nature-CNN backbone followed by a linear head.</span>\n<span class=\"paragraph\"><strong>On-policy buffer.</strong> A <code>TensorDictReplayBuffer</code> with <code>SamplerWithoutReplacement</code> holds exactly\none rollout. It is emptied and refilled each iteration; each epoch sees every sample exactly once.</span>\n<span class=\"paragraph\"><strong>GAE + advantage normalisation.</strong> GAE is computed once over the full rollout under <code>torch.no_grad()</code>.\nAdvantages are normalised over the <em>entire rollout</em> before loading the buffer.\n(<code>ClipPPOLoss</code> is instantiated with <code>normalize_advantage=False</code> \u2014 see Caveats.)</span>\n<span class=\"paragraph\"><strong>Loss terms:</strong></span>\n<table>\n<thead>\n<tr>\n<th>Term</th>\n<th>TorchRL key</th>\n<th>Default coefficient</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Clipped surrogate</td>\n<td><code>loss_objective</code></td>\n<td>1.0</td>\n</tr>\n<tr>\n<td>Critic (Smooth L1)</td>\n<td><code>loss_critic</code></td>\n<td><code>critic_coeff = 1.0</code></td>\n</tr>\n<tr>\n<td>Entropy bonus</td>\n<td><code>loss_entropy</code></td>\n<td><code>entropy_coeff = 0.0</code></td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\"><strong>Gradient clipping.</strong> <code>clip_grad_norm_</code> with <code>max_grad_norm = 1.0</code> is applied before every Adam step.</span></span>"
           }
         }
       ],
       "console": []
     },
     {
-      "id": "iLit",
-      "code_hash": "caf858087d6844c61fd21e8a7113aa6e",
-      "outputs": [
-        {
-          "type": "error",
-          "ename": "exception",
-          "evalue": "name 'alt' is not defined. Did you mean: 'all'?",
-          "traceback": null
-        }
-      ],
-      "console": [
-        {
-          "type": "stream",
-          "name": "stderr",
-          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">&quot;/tmp/marimo_121337/__marimo__cell_iLit_.py&quot;</span>, line <span class=\"m\">13</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"n\">alt</span><span class=\"o\">.</span><span class=\"n\">Chart</span><span class=\"p\">(</span><span class=\"n\">combined</span><span class=\"p\">,</span> <span class=\"n\">height</span><span class=\"o\">=</span><span class=\"mi\">400</span><span class=\"p\">)</span>\n<span class=\"gr\">NameError</span>: <span class=\"n\">name &#39;alt&#39; is not defined. Did you mean: &#39;all&#39;?</span>\n</pre></div>\n</span>",
-          "mimetype": "application/vnd.marimo+traceback"
-        }
-      ]
-    },
-    {
-      "id": "ZHCJ",
-      "code_hash": "207877fe0e83ef5bc7ee36161ba3ea40",
+      "id": "Xref",
+      "code_hash": "52974fbd97873473ff77c7d0c054df18",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"key-takeaways\">Key Takeaways</h2>\n<ol>\n<li><strong>Clip \u03b5</strong>: Smaller \u03b5 (0.1) performs best on CartPole \u2014 tighter trust\n   region leads to more stable learning. Larger \u03b5 (0.3\u20130.4) allows too-large\n   updates and destabilises training.</li>\n<li><strong>GAE \u03bb</strong>: Higher \u03bb (0.99) reduces bias and works well on CartPole's\n   short episodes. Lower \u03bb (0.8) adds bias that hurts early learning.</li>\n<li><strong>Entropy coefficient</strong>: On CartPole, exploration bonus is <strong>not\n   helpful</strong> \u2014 the default 0.0 is best. High entropy (0.5) significantly\n   hurts final performance.</li>\n<li><strong>Critic coefficient</strong>: Moderate values (0.5\u20131.0) work well. Very low\n   (0.1) under-weights the value loss; very high (2.0) can overfit the\n   critic at the expense of policy quality.</li>\n</ol>\n<blockquote>\n<span class=\"paragraph\"><strong>Note:</strong> These are <strong>CartPole-specific</strong> findings. Atari (e.g. Breakout)\nbenefits from non-zero entropy (0.01) and lower critic coefficient (0.5).</span>\n</blockquote></span>"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"caveats\">Caveats</h2>\n<span class=\"paragraph\"><strong>Advantage normalisation must happen globally, not per mini-batch.</strong>\n<code>ClipPPOLoss</code> is constructed with <code>normalize_advantage=False</code>.\nPer-mini-batch normalisation uses a different mean/std for each mini-batch \u2014 the advantage\nbaseline shifts between batches, distorting which actions are relatively good or bad within the rollout.</span>\n<span class=\"paragraph\"><strong><code>functional=False</code> in <code>ClipPPOLoss</code>.</strong>\n<code>functional=True</code> enables module functionalisation for meta-RL (higher-order gradients).\nIt adds significant overhead and can silently break shared-parameter updates; unnecessary for standard PPO.</span>\n<span class=\"paragraph\"><strong>Action spec unbatching for <code>ParallelEnv</code>.</strong>\n<code>ParallelEnv</code> embeds the <code>num_envs</code> dimension into the spec shape.\n<code>setup()</code> strips the batch dims before constructing <code>ProbabilisticActor</code>, otherwise the\ndistribution shape is wrong and sampling silently produces incorrect actions.</span>\n<span class=\"paragraph\"><strong>Discrete actions only (this implementation).</strong>\nThe actor uses <code>OneHotCategorical</code>. Continuous PPO requires a different distribution\n(e.g. <code>TanhNormal</code>) and a two-headed actor module outputting <code>loc</code> and <code>scale</code>.</span>\n<span class=\"paragraph\"><strong>No warm-up. <code>init_random_frames = 0</code>.</strong>\nUnlike off-policy algorithms (DQN, DDPG), PPO must collect data <em>with the current policy</em>\nto compute valid log-probabilities for the ratio <marimo-tex class=\"arithmatex\">||(r_t||)</marimo-tex>.\nRandom pre-collection gives stale log-probs and produces incorrect <marimo-tex class=\"arithmatex\">||(r_t||)</marimo-tex> values.</span>\n<span class=\"paragraph\"><strong><code>vectorized=True</code> in GAE.</strong>\nParallelises the advantage computation over the environment batch dimension.\nRequired for correctness with <code>num_envs &gt; 1</code>; negligible cost otherwise.</span></span>"
           }
         }
       ],
+      "console": []
+    },
+    {
+      "id": "SFPL",
+      "code_hash": "99a92213e83f7136ac04d3e977e28403",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"dashboard\">Dashboard</h2></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "BYtC",
+      "code_hash": "1e451ad8f6f6728af90788e05ea7df0c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Here an interactive dashboard using Plotly should run different settings of hyperparameters for the cartpole environment. </span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "SBIg",
+      "code_hash": null,
+      "outputs": [],
       "console": []
     }
   ]

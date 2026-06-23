@@ -10,161 +10,195 @@ def _():
     import pandas as pd
     from pathlib import Path
 
-    return Path, mo, pd
+    return (mo,)
 
 
-@app.cell
-def _(Path, pd):
-    DATA = Path("notebooks/data/ppo_cartpole_study.csv")
-    df = pd.read_csv(DATA)
-
-    PARAMS = ["clip_epsilon", "gae_lambda", "entropy_coeff", "critic_coeff"]
-    PARAM_LABELS = {
-        "clip_epsilon":  "Clip ε",
-        "gae_lambda":    "GAE λ",
-        "entropy_coeff": "Entropy Coeff",
-        "critic_coeff":  "Critic Coeff",
-    }
-    DEFAULTS = {
-        "clip_epsilon": 0.2,
-        "gae_lambda": 0.95,
-        "entropy_coeff": 0.0,
-        "critic_coeff": 1.0,
-    }
-    METRICS = {
-        "eval_return_mean":     "Eval Return (mean)",
-        "eval_return_std":      "Eval Return (std)",
-        "train_loss_objective": "Loss — Objective",
-        "train_loss_critic":    "Loss — Critic",
-        "train_loss_entropy":    "Loss — Entropy",
-    }
-    return DEFAULTS, PARAMS, PARAM_LABELS, df
-
-
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # PPO Hyperparameter Study
+    # Proximal Policy Optimization
 
-    **CartPole-v1 · ClipPPOLoss · One-at-a-time sweep**
+    _Introduction to Deep Reinforcement Learning_
 
-    Shared backbone (MLP) with two heads: actor logits → `OneHotCategorical`,
-    value head → scalar V(s). Trained with clipped PPO surrogate + GAE.
+    _Carl Julius Martensen_
 
-    **Fixed settings:** 30K frames · 4 parallel envs · `frames_per_batch=1024` ·
-    `mini_batch_size=64` · `num_epochs=4` · eval every 5,120 frames · 10 eval episodes.
+    _23/06/2026_
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Relation to "Classic" Optimization - The idea
+
+    Many optimization algorithms tackle the _nonlinear program_
+
+    $$\min_x f(x) \\
+    \text{s.t.} \quad g(x) \leq 0$$
+
+    by transforming it into a _quadratic program_
+
+    $$\min_x x^T F x \\
+    \text{s.t.} \quad G x \leq 0 \\
+    \quad \lvert x - x' \rvert \leq \epsilon $$
+
+    where $F = \partial x^2 f(x)|_{x = x'}$ and $G = \partial x g(x) |_{x = x'}$ .
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Bridge: Trust Region → Clipping
+
+    In policy optimisation, set $x \leftrightarrow \theta$ and $f \leftrightarrow -J(\theta)$.
+    **TRPO** (Schulman 2015) formalises the trust-region idea with a KL constraint:
+
+    $$\max_\theta \underbrace{\mathbb{E}_{t}\!\left[\frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_\text{old}}(a_t|s_t)} A_t\right]}_{\mathcal{L}(\theta_\text{old},\,\theta)} \quad\text{s.t.}\quad D_\text{KL}\!\left(\pi_{\theta_\text{old}} \,\|\, \pi_\theta\right) \leq \delta$$
+
+    The ratio $r_t(\theta) = \dfrac{\pi_\theta(a_t|s_t)}{\pi_{\theta_\text{old}}(a_t|s_t)}$ is the policy-space analogue of $\|x - x'\|$:
+    $r_t = 1$ means the policy is unchanged; $r_t \gg 1$ means that action became much more likely.
+
+    **PPO** (Schulman 2017) swaps the expensive conjugate-gradient KL step for a simple **clip**:
+
+    $$\mathcal{L}^\text{CLIP}(\theta) = \mathbb{E}_t\!\left[\min\!\left(r_t(\theta)\, A_t,\;\operatorname{clip}\!\left(r_t(\theta),\,1-\varepsilon,\,1+\varepsilon\right) A_t\right)\right]$$
+
+    The `min` is a one-sided barrier:
+    - $A_t > 0$ (good action): gain is **capped** at $r_t = 1+\varepsilon$ — no incentive to make the action _much_ more likely.
+    - $A_t < 0$ (bad action): penalty is **floored** at $r_t = 1-\varepsilon$ — no incentive to keep penalising the action further.
+
+    | Classic QP | TRPO | PPO |
+    |---|---|---|
+    | $\|x - x'\| \leq \epsilon$ (hard) | $D_\text{KL} \leq \delta$ (hard) | $r_t \in [1-\varepsilon,\,1+\varepsilon]$ (soft) |
+    | Quadratic solve | Conjugate gradient | First-order Adam |
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Algorithm
+
+    **Initialise** policy $\pi(\cdot|s;\theta)$ and value function $V(s;\phi)$
+
+    **For** each iteration:
+
+    1. Collect $N$ transitions $(s_t, a_t, r_t, s_{t+1})$ using $\pi_{\theta_\text{old}}$
+
+    2. Compute **GAE** advantages and value targets (no gradient):
+
+    $$\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t), \qquad
+      A_t = \sum_{k=0}^{\infty}(\gamma\lambda)^k \delta_{t+k}, \qquad
+      V_t^\text{target} = A_t + V(s_t)$$
+
+    3. **Normalise** advantages over the full rollout: $\hat{A}_t = (A_t - \mu_A)\,/\,(\sigma_A + 10^{-8})$
+
+    4. **For** $K$ epochs, **for** each mini-batch $\mathcal{B}$ (without replacement):
+
+    $$r_t = \exp\!\bigl(\log\pi_\theta(a_t|s_t) - \log\pi_{\theta_\text{old}}(a_t|s_t)\bigr)$$
+
+    $$\mathcal{L} = \underbrace{-\mathbb{E}_\mathcal{B}\!\left[\min\!\left(r_t \hat{A}_t,\;\operatorname{clip}(r_t, 1-\varepsilon, 1+\varepsilon)\hat{A}_t\right)\right]}_{\text{policy}} + c_1\underbrace{\mathbb{E}_\mathcal{B}\!\left[\left(V_\phi(s_t) - V_t^\text{target}\right)^2\right]}_{\text{critic}} - c_2\underbrace{H\!\left[\pi_\theta(\cdot|s_t)\right]}_{\text{entropy}}$$
+
+    $$\theta,\phi \;\leftarrow\; \text{Adam}\!\left(\nabla_{\theta,\phi}\,\mathcal{L}\right)$$
+
+    5. Set $\theta_\text{old} \leftarrow \theta$ and **discard** the rollout data (on-policy)
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Implementation
+
+    **Shared backbone.** Actor and critic share a common MLP via TorchRL's `ActorValueOperator`.
+    The backbone runs once per forward pass and feeds two separate linear heads:
+
+    ```
+    obs  →  [backbone MLP]  →  hidden  →  [actor head]  →  logits  →  OneHotCategorical(a)
+                                       →  [value head]  →  V(s)
+    ```
+
+    **Factory pattern.** The network is injected as `network(obs_shape, action_dim) → (common, actor_head, value_head)`.
+    Default: 2-layer Tanh MLP (`[64, 64]`).
+    Atari variant: `make_nature_cnn_ppo_shared` — Nature-CNN backbone followed by a linear head.
+
+    **On-policy buffer.** A `TensorDictReplayBuffer` with `SamplerWithoutReplacement` holds exactly
+    one rollout. It is emptied and refilled each iteration; each epoch sees every sample exactly once.
+
+    **GAE + advantage normalisation.** GAE is computed once over the full rollout under `torch.no_grad()`.
+    Advantages are normalised over the *entire rollout* before loading the buffer.
+    (`ClipPPOLoss` is instantiated with `normalize_advantage=False` — see Caveats.)
+
+    **Loss terms:**
+
+    | Term | TorchRL key | Default coefficient |
+    |---|---|---|
+    | Clipped surrogate | `loss_objective` | 1.0 |
+    | Critic (Smooth L1) | `loss_critic` | `critic_coeff = 1.0` |
+    | Entropy bonus | `loss_entropy` | `entropy_coeff = 0.0` |
+
+    **Gradient clipping.** `clip_grad_norm_` with `max_grad_norm = 1.0` is applied before every Adam step.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Caveats
+
+    **Advantage normalisation must happen globally, not per mini-batch.**
+    `ClipPPOLoss` is constructed with `normalize_advantage=False`.
+    Per-mini-batch normalisation uses a different mean/std for each mini-batch — the advantage
+    baseline shifts between batches, distorting which actions are relatively good or bad within the rollout.
+
+    **`functional=False` in `ClipPPOLoss`.**
+    `functional=True` enables module functionalisation for meta-RL (higher-order gradients).
+    It adds significant overhead and can silently break shared-parameter updates; unnecessary for standard PPO.
+
+    **Action spec unbatching for `ParallelEnv`.**
+    `ParallelEnv` embeds the `num_envs` dimension into the spec shape.
+    `setup()` strips the batch dims before constructing `ProbabilisticActor`, otherwise the
+    distribution shape is wrong and sampling silently produces incorrect actions.
+
+    **Discrete actions only (this implementation).**
+    The actor uses `OneHotCategorical`. Continuous PPO requires a different distribution
+    (e.g. `TanhNormal`) and a two-headed actor module outputting `loc` and `scale`.
+
+    **No warm-up. `init_random_frames = 0`.**
+    Unlike off-policy algorithms (DQN, DDPG), PPO must collect data _with the current policy_
+    to compute valid log-probabilities for the ratio $r_t$.
+    Random pre-collection gives stale log-probs and produces incorrect $r_t$ values.
+
+    **`vectorized=True` in GAE.**
+    Parallelises the advantage computation over the environment batch dimension.
+    Required for correctness with `num_envs > 1`; negligible cost otherwise.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ## Dashboard
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Here an interactive dashboard using Plotly should run different settings of hyperparameters for the cartpole environment.
     """)
     return
 
 
 @app.cell
-def _(mo):
-    mo.md(r"""
-    ## PPO Loss (clip variant)
-
-    $$\mathcal{L}^{\text{CLIP}} = -\mathbb{E}\!\left[
-      \min\!\big(r_t \hat{A}_t,\;
-      \text{clip}(r_t, 1{-}\varepsilon, 1{+}\varepsilon)\, \hat{A}_t\big)
-    \right]$$
-
-    $$\mathcal{L} = \mathcal{L}^{\text{CLIP}}
-      + c_v \, \mathcal{L}^{\text{VF}}
-      + c_{\text{ent}} \, \mathcal{H}[\pi]$$
-
-    - $r_t = \exp(\log \pi_\theta - \log \pi_{\theta_{\text{old}}})$ — importance ratio
-    - $\hat{A}_t$ — GAE advantage, $\lambda$ controls bias/variance tradeoff
-    - $\varepsilon$ clips the ratio → trust region
-    - $c_v$ balances value-function learning
-    - $c_{\text{ent}}$ encourages exploration
-    """)
-    return
-
-
-@app.cell
-def _(mo):
-    mo.md(r"""
-    ## Raw Data & Chart Builder
-
-    Click the **chart builder** button (bottom-left of the table below) to
-    explore the data interactively — pick X, Y, color, mark type, and marimo
-    generates Altair/Vega-Lite code you can paste into a new cell.
-
-    No Altair import needed; the chart builder is built into marimo.
-    """)
-    return
-
-
-@app.cell
-def _(df, mo):
-    mo.ui.table(df, page_size=15)
-    return
-
-
-@app.cell
-def _(mo):
-    mo.md(r"""
-    ## Summary Grid — Final Eval Return across all parameters
-    """)
-    return
-
-
-@app.cell
-def _(DEFAULTS, PARAMS, PARAM_LABELS, alt, df, mo, pd):
-    _all_final = []
-    for p in PARAMS:
-        _sub = df[(df["param_name"] == p) & (df["eval_return_mean"].notna())]
-        _f = _sub.groupby(["param_value", "seed"])["eval_return_mean"].last().reset_index()
-        _a = _f.groupby("param_value")["eval_return_mean"].agg(["mean", "std"]).reset_index()
-        _a["param"] = PARAM_LABELS[p]
-        _a["param_value_str"] = _a["param_value"].astype(str)
-        _a["is_default"] = _a["param_value"] == DEFAULTS[p]
-        _all_final.append(_a)
-    combined = pd.concat(_all_final, ignore_index=True)
-
-    grid = (
-        alt.Chart(combined, height=400)
-        .mark_bar()
-        .encode(
-            x=alt.X("param_value_str:N", title=""),
-            y=alt.Y("mean:Q", title="Final Eval Return"),
-            color=alt.Color(
-                "is_default:N",
-                legend=None,
-                scale=alt.Scale(domain=[True, False], range=["#C44E52", "#4C72B0"]),
-            ),
-            column=alt.Column("param:N", title="", sort=PARAMS),
-            tooltip=["param", "param_value_str", "mean", "std"],
-        )
-        .properties(title="Final Eval Return across all hyperparameters")
-    )
-    grid_chart = mo.ui.altair_chart(grid)
-    grid_chart
-    return
-
-
-@app.cell
-def _(mo):
-    mo.md(r"""
-    ## Key Takeaways
-
-    1. **Clip ε**: Smaller ε (0.1) performs best on CartPole — tighter trust
-       region leads to more stable learning. Larger ε (0.3–0.4) allows too-large
-       updates and destabilises training.
-
-    2. **GAE λ**: Higher λ (0.99) reduces bias and works well on CartPole's
-       short episodes. Lower λ (0.8) adds bias that hurts early learning.
-
-    3. **Entropy coefficient**: On CartPole, exploration bonus is **not
-       helpful** — the default 0.0 is best. High entropy (0.5) significantly
-       hurts final performance.
-
-    4. **Critic coefficient**: Moderate values (0.5–1.0) work well. Very low
-       (0.1) under-weights the value loss; very high (2.0) can overfit the
-       critic at the expense of policy quality.
-
-    > **Note:** These are **CartPole-specific** findings. Atari (e.g. Breakout)
-    > benefits from non-zero entropy (0.01) and lower critic coefficient (0.5).
-    """)
+def _():
     return
 
 
