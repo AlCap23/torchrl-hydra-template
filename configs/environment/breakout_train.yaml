@@ -6,14 +6,13 @@ gym_kwargs:
   pixels_only: false
 
 # Use gymnasium AtariPreprocessing (frame skip=4 + max-pool + grayscale +
-# resize 84×84 + terminal-on-life-loss + noop reset) instead of GymEnv's
-# built-in frame_skip which lacks max-pooling.
+# resize 84×84 + terminal-on-life-loss + noop reset + scale_obs to [0,1]).
 atari_preprocessing: true
 # Breakout requires pressing FIRE to launch the ball on reset.
 fire_reset: true
 
 # TorchRL transforms applied on top of the AtariPreprocessed env.
-# GymWrapper outputs (H, W, C) uint8 — ToTensorImage converts to (C, H, W) float.
+# Observations are already scaled to [0,1] by AtariPreprocessing (scale_obs=True).
 transforms:
   - _target_: torchrl.envs.SignTransform
     in_keys: [reward]
@@ -29,5 +28,3 @@ transforms:
   - _target_: torchrl.envs.StepCounter
     max_steps: 4500
   - _target_: torchrl.envs.DoubleToFloat
-  - _target_: torchrl.envs.VecNorm
-    in_keys: [observation]

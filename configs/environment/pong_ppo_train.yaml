@@ -23,5 +23,3 @@ transforms:
   - _target_: torchrl.envs.StepCounter
     max_steps: 4500
   - _target_: torchrl.envs.DoubleToFloat
-  - _target_: torchrl.envs.VecNorm
-    in_keys: [observation]

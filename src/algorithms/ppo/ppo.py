@@ -82,6 +82,9 @@ class PPOAlgorithm(BaseAlgorithm):
         # --- Optimisation --------------------------------------------------
         lr: float = 3e-4,
         weight_decay: float = 0.0,
+        adam_eps: float = 1e-8,       # PyTorch default; Atari config overrides to 1e-5
+        lr_annealing: bool = False,   # linear LR decay to 0 over total_frames
+        total_frames: int = 0,       # used for LR annealing schedule
         gamma: float = 0.99,
         gae_lambda: float = 0.95,
         clip_epsilon: float = 0.2,
@@ -89,6 +92,7 @@ class PPOAlgorithm(BaseAlgorithm):
         critic_coeff: float = 1.0,
         loss_critic_type: str = "smooth_l1",
         normalize_advantage: bool = True,
+        clip_value: bool = False,      # Atari config enables this
         max_grad_norm: float = 1.0,
         mini_batch_size: int = 64,
         num_epochs: int = 10,
@@ -102,6 +106,9 @@ class PPOAlgorithm(BaseAlgorithm):
         self.obs_key = obs_key
         self.lr = lr
         self.weight_decay = weight_decay
+        self.adam_eps = adam_eps
+        self.lr_annealing = lr_annealing
+        self.total_frames = total_frames
         self.gamma = gamma
         self.gae_lambda = gae_lambda
         self.clip_epsilon = clip_epsilon
@@ -109,6 +116,7 @@ class PPOAlgorithm(BaseAlgorithm):
         self.critic_coeff = critic_coeff
         self.loss_critic_type = loss_critic_type
         self.normalize_advantage = normalize_advantage
+        self.clip_value = clip_value
         self.max_grad_norm = max_grad_norm
         self.mini_batch_size = mini_batch_size
         self.num_epochs = num_epochs
@@ -191,7 +199,8 @@ class PPOAlgorithm(BaseAlgorithm):
             entropy_coeff=self.entropy_coeff,
             critic_coeff=self.critic_coeff,
             loss_critic_type=self.loss_critic_type,
-            normalize_advantage=self.normalize_advantage,
+            normalize_advantage=False,  # normalized over the full rollout in step()
+            clip_value=self.clip_value,  # clip value updates within clip_epsilon
             functional=False,
         )
 
@@ -218,11 +227,21 @@ class PPOAlgorithm(BaseAlgorithm):
         )
 
         # 9. Single Adam over all shared + head params.
+        #    eps=1e-5 matches the official PPO (37 impl details #3).
         self.optimizer = torch.optim.Adam(
             self.loss_module.parameters(),
             lr=self.lr,
             weight_decay=self.weight_decay,
+            eps=self.adam_eps,
         )
+
+        # 10. Learning rate annealing schedule (37 impl details #4).
+        #     Official PPO anneals LR linearly to 0 based on the fraction of
+        #     total_frames collected, not per-gradient-step. We track frames
+        #     in ``step()`` and update the LR manually.
+        if self.lr_annealing and self.total_frames > 0:
+            self._frames_seen = 0
+        self.lr_scheduler = None  # manual LR control in step()
 
     def get_collector_config(self) -> CollectorConfig:
         return CollectorConfig(
@@ -237,22 +256,41 @@ class PPOAlgorithm(BaseAlgorithm):
     # ------------------------------------------------------------------
 
     def step(self, batch: TensorDict) -> dict[str, float]:
-        """One collector iteration: GAE -> multiple epochs of mini-batch updates."""
+        """One collector iteration: GAE -> normalize advantages -> multiple epochs of mini-batch updates."""
         batch = batch.reshape(-1)
 
         # Compute GAE advantages and value targets in-place on the rollout.
         with torch.no_grad():
             batch = self.adv_module(batch)
 
+            # Normalize advantages over the ENTIRE rollout before mini-batching.
+            # This is critical: per-mini-batch normalization (as done by
+            # ClipPPOLoss with normalize_advantage=True) uses different
+            # statistics for each mini-batch, which is incorrect. Standard
+            # PPO normalizes once over the full batch.
+            if self.normalize_advantage:
+                adv = batch["advantage"]
+                adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+                batch["advantage"] = adv
+
         # Reset and load the on-policy buffer for this iteration only.
         self.data_buffer.empty()
         self.data_buffer.extend(batch)
+
+        # Update learning rate based on fraction of total frames seen.
+        if self.lr_annealing and self.total_frames > 0:
+            self._frames_seen += batch.numel()
+            frac = max(1.0 - self._frames_seen / self.total_frames, 0.0)
+            for pg in self.optimizer.param_groups:
+                pg['lr'] = self.lr * frac
 
         n = max(1, batch.numel() // self.mini_batch_size)
         total = n * self.num_epochs
         crit = torch.zeros(total, device=self.device)
         obj = torch.zeros(total, device=self.device)
         ent = torch.zeros(total, device=self.device)
+        kl = torch.zeros(total, device=self.device)
+        clip_frac = torch.zeros(total, device=self.device)
         idx = 0
 
         for _epoch in range(self.num_epochs):
@@ -277,12 +315,18 @@ class PPOAlgorithm(BaseAlgorithm):
                     obj[idx] = loss_td["loss_objective"].detach()
                     if "loss_entropy" in loss_td.keys():
                         ent[idx] = loss_td["loss_entropy"].detach()
+                    if "kl_approx" in loss_td.keys():
+                        kl[idx] = loss_td["kl_approx"].detach()
+                    if "clip_fraction" in loss_td.keys():
+                        clip_frac[idx] = loss_td["clip_fraction"].detach()
                 idx += 1
 
         return {
             "train/loss_critic": crit.mean().item(),
             "train/loss_objective": obj.mean().item(),
             "train/loss_entropy": ent.mean().item(),
+            "train/kl_div": kl.mean().item(),
+            "train/clip_fraction": clip_frac.mean().item(),
         }
 
     # ------------------------------------------------------------------

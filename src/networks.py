@@ -150,6 +150,15 @@ def make_mlp_ppo_shared(
     return common, actor_head, value_head
 
 
+def _init_orthogonal(module: nn.Module, gain: float = math.sqrt(2)) -> None:
+    """Orthogonal init for weights, zero init for biases (37 impl details #2)."""
+    for layer in module.modules():
+        if isinstance(layer, (nn.Linear, nn.Conv2d)):
+            nn.init.orthogonal_(layer.weight, gain=gain)
+            if layer.bias is not None:
+                nn.init.zeros_(layer.bias)
+
+
 def make_nature_cnn_ppo_shared(
     obs_shape: Sequence[int],
     action_dim: int,
@@ -162,13 +171,13 @@ def make_nature_cnn_ppo_shared(
 ) -> tuple[nn.Module, nn.Module, nn.Module]:
     """Shared Nature-CNN backbone + separate actor/value heads for PPO on Atari.
 
-    Returns ``(common, actor_head, value_head)``:
-      - ``common``: ``nn.Sequential(cnn, mlp)`` mapping image observations to
-        a hidden vector of width ``num_cells_mlp[-1]``.
-      - ``actor_head``: ``nn.Linear`` mapping the hidden vector to
-        ``action_dim`` raw logits.
-      - ``value_head``: ``nn.Linear`` mapping the hidden vector to a single
-        scalar V(s).
+    Uses orthogonal weight initialization with scaling from the official PPO:
+      - Hidden (CNN + MLP): orthogonal init with gain sqrt(2)
+      - Policy head:       orthogonal init with gain 0.01
+      - Value head:         orthogonal init with gain 1.0
+    Biases initialized to 0.
+
+    Returns ``(common, actor_head, value_head)``.
     """
     cnn = ConvNet(
         activation_class=activation_class,
@@ -190,6 +199,12 @@ def make_nature_cnn_ppo_shared(
     )
     actor_head = nn.Linear(hidden_dim, action_dim)
     value_head = nn.Linear(hidden_dim, 1)
+
+    # Orthogonal initialization with proper scaling (37 impl details #2 / #8).
+    _init_orthogonal(common, gain=math.sqrt(2))
+    _init_orthogonal(actor_head, gain=0.01)
+    _init_orthogonal(value_head, gain=1.0)
+
     return common, actor_head, value_head
 
 
