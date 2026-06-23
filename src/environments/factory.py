@@ -180,9 +180,9 @@ def _make_gymnasium_env(
         frame_skip=4,
         screen_size=84,
         terminal_on_life_loss=True,
-                        scale_obs=True,    # scale observations from [0, 255] to [0, 1]
         grayscale_obs=True,
         grayscale_newaxis=True,
+        scale_obs=False,   # VecNorm handles normalization in the transform stack
     )
     raw_env = AtariPreprocessing(raw_env, **atari_kwargs)
 

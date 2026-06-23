@@ -79,7 +79,7 @@ Checked against "The 37 Implementation Details of PPO"
 | 6 | ClipRewardEnv (reward to {-1, 0, +1}) | ✅ | `SignTransform(in_keys=[reward])` |
 | 7 | FrameStack (stack 4 frames) | ✅ | `CatFrames(N=4, dim=-3)` |
 | 8 | Shared Nature-CNN + orthogonal init | ✅ | `make_nature_cnn_ppo_shared` with `_init_orthogonal` |
-| 9 | Scale images to [0, 1] | ✅ | `AtariPreprocessing(scale_obs=True)` |
+| 9 | Observation normalization | ✅ | `VecNorm` in train configs (running mean/std); `scale_obs=False` in AtariPreprocessing |
 
 ## Hyperparameters
 
@@ -221,15 +221,23 @@ normalization for MuJoCo/continuous control but not for classic control.
 If using PPO on MuJoCo environments, you would need to add
 `VecNormalize` to the environment transforms.
 
-### 10. VecNorm was removed from Atari
+### 10. VecNorm is used for observation normalization (train only)
 
-Previous versions used `VecNorm` for observation normalization on Atari.
-This was replaced with `scale_obs=True` (simple [0,1] scaling) to match
-the reference implementation. `VecNorm` provides running mean/std
-normalization which can help learning but has a caveat: its running
-statistics are not checkpointed, so a fresh eval environment starts with
-cold statistics and distorts observations. The [0,1] scaling is
-deterministic and checkpoint-safe.
+Training configs use `VecNorm` for running mean/std normalization of
+observations. This standardizes pixel inputs to roughly mean=0, std=1,
+which is critical for CNN learning. `AtariPreprocessing` is set to
+`scale_obs=False` — VecNorm handles the normalization instead.
+
+VecNorm's running statistics are **not checkpointed**, so eval configs
+drop VecNorm entirely. This means eval observations are in [0, 255] range
+(after `AtariPreprocessing` without `scale_obs`). The policy was trained
+on VecNorm-normalized observations, so eval rewards may not perfectly
+reflect what the policy could achieve with matching normalization. This
+is a known trade-off: checkpoint-safe eval vs. observation normalization.
+
+Previous versions tried replacing VecNorm with `scale_obs=True` (simple
+[0,1] scaling), but this significantly degraded Breakout performance
+because [0,1] inputs are not zero-centered, making the CNN's job harder.
 
 ### 11. Atari-specific settings are in the config, not the defaults
 

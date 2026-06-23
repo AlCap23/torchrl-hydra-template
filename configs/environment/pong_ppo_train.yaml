@@ -8,6 +8,10 @@ gym_kwargs:
 atari_preprocessing: true
 fire_reset: false
 
+# TorchRL transforms applied on top of the AtariPreprocessed env.
+# VecNorm provides running mean/std normalization of observations (critical
+# for CNN learning). Eval configs drop VecNorm — its running stats are
+# not checkpointed, so a fresh eval env would distort observations.
 transforms:
   - _target_: torchrl.envs.SignTransform
     in_keys: [reward]
@@ -23,3 +27,5 @@ transforms:
   - _target_: torchrl.envs.StepCounter
     max_steps: 4500
   - _target_: torchrl.envs.DoubleToFloat
+  - _target_: torchrl.envs.VecNorm
+    in_keys: [observation]
