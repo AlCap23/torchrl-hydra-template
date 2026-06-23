@@ -7,8 +7,6 @@ app = marimo.App(layout_file="layouts/ppo_presentation.slides.json")
 @app.cell
 def _():
     import marimo as mo
-    import pandas as pd
-    from pathlib import Path
 
     return (mo,)
 
@@ -41,9 +39,9 @@ def _(mo):
 
     $$\min_x x^T F x \\
     \text{s.t.} \quad G x \leq 0 \\
-    \quad \lvert x - x' \rvert \leq \epsilon $$
+    \quad \lVert x - x' \rVert \leq \epsilon $$
 
-    where $F = \partial x^2 f(x)|_{x = x'}$ and $G = \partial x g(x) |_{x = x'}$ .
+    where $F = \nabla^2_x f(x)|_{x = x'}$ and $G = \nabla_x g(x) |_{x = x'}$ .
     """)
     return
 
@@ -91,7 +89,7 @@ def _(mo):
     2. Compute **GAE** advantages and value targets (no gradient):
 
     $$\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t), \qquad
-      A_t = \sum_{k=0}^{\infty}(\gamma\lambda)^k \delta_{t+k}, \qquad
+      A_t = \sum_{k=0}^{k_\infty}(\gamma\lambda)^k \delta_{t+k}, \qquad
       V_t^\text{target} = A_t + V(s_t)$$
 
     3. **Normalise** advantages over the full rollout: $\hat{A}_t = (A_t - \mu_A)\,/\,(\sigma_A + 10^{-8})$
@@ -100,7 +98,7 @@ def _(mo):
 
     $$r_t = \exp\!\bigl(\log\pi_\theta(a_t|s_t) - \log\pi_{\theta_\text{old}}(a_t|s_t)\bigr)$$
 
-    $$\mathcal{L} = \underbrace{-\mathbb{E}_\mathcal{B}\!\left[\min\!\left(r_t \hat{A}_t,\;\operatorname{clip}(r_t, 1-\varepsilon, 1+\varepsilon)\hat{A}_t\right)\right]}_{\text{policy}} + c_1\underbrace{\mathbb{E}_\mathcal{B}\!\left[\left(V_\phi(s_t) - V_t^\text{target}\right)^2\right]}_{\text{critic}} - c_2\underbrace{H\!\left[\pi_\theta(\cdot|s_t)\right]}_{\text{entropy}}$$
+    $$\mathcal{L} = \underbrace{-\mathbb{E}_\mathcal{B}\!\left[\min\!\left(r_t \hat{A}_t,\;\operatorname{clip}(r_t, 1-\varepsilon, 1+\varepsilon)\hat{A}_t\right)\right]}_{\text{policy}} + c_1\underbrace{\mathbb{E}_\mathcal{B}\!\left[\mathbb{L}\left(V_\phi(s_t), V_t^\text{target}\right)\right]}_{\text{critic}} - c_2\underbrace{H\!\left[\pi_\theta(\cdot|s_t)\right]}_{\text{entropy}}$$
 
     $$\theta,\phi \;\leftarrow\; \text{Adam}\!\left(\nabla_{\theta,\phi}\,\mathcal{L}\right)$$
 
@@ -112,7 +110,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## Implementation
+    ## Design
 
     **Shared backbone.** Actor and critic share a common MLP via TorchRL's `ActorValueOperator`.
     The backbone runs once per forward pass and feeds two separate linear heads:
@@ -132,16 +130,6 @@ def _(mo):
     **GAE + advantage normalisation.** GAE is computed once over the full rollout under `torch.no_grad()`.
     Advantages are normalised over the *entire rollout* before loading the buffer.
     (`ClipPPOLoss` is instantiated with `normalize_advantage=False` — see Caveats.)
-
-    **Loss terms:**
-
-    | Term | TorchRL key | Default coefficient |
-    |---|---|---|
-    | Clipped surrogate | `loss_objective` | 1.0 |
-    | Critic (Smooth L1) | `loss_critic` | `critic_coeff = 1.0` |
-    | Entropy bonus | `loss_entropy` | `entropy_coeff = 0.0` |
-
-    **Gradient clipping.** `clip_grad_norm_` with `max_grad_norm = 1.0` is applied before every Adam step.
     """)
     return
 
@@ -149,16 +137,10 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## Caveats
+    ## Implementation Gotchas
 
-    **Advantage normalisation must happen globally, not per mini-batch.**
-    `ClipPPOLoss` is constructed with `normalize_advantage=False`.
-    Per-mini-batch normalisation uses a different mean/std for each mini-batch — the advantage
-    baseline shifts between batches, distorting which actions are relatively good or bad within the rollout.
-
-    **`functional=False` in `ClipPPOLoss`.**
-    `functional=True` enables module functionalisation for meta-RL (higher-order gradients).
-    It adds significant overhead and can silently break shared-parameter updates; unnecessary for standard PPO.
+    **Advantage normalisation**
+    Happens globally, as suggested in [the 37 implementation details blog post](https://iclr-blog-track.github.io/2022/03/25/ppo-implementation-details/), even though it might be negligible.
 
     **Action spec unbatching for `ParallelEnv`.**
     `ParallelEnv` embeds the `num_envs` dimension into the spec shape.
@@ -177,6 +159,8 @@ def _(mo):
     **`vectorized=True` in GAE.**
     Parallelises the advantage computation over the environment batch dimension.
     Required for correctness with `num_envs > 1`; negligible cost otherwise.
+
+    **All environments** need hyperparameter optimization
     """)
     return
 
