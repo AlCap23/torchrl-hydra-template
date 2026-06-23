@@ -1,31 +1,33 @@
 name: ALE/Breakout-v5
 gym_backend: gymnasium
 gym_kwargs:
-  frame_skip: 4
+  frame_skip: 1              # AtariPreprocessing handles frame skip + max-pool
   from_pixels: true
   pixels_only: false
-  categorical_action_encoding: false
 
-# Standard Atari preprocessing stack (train variant):
-# EndOfLifeTransform + SignTransform are train-only; see breakout_eval.yaml.
+# Use gymnasium AtariPreprocessing (frame skip=4 + max-pool + grayscale +
+# resize 84×84 + terminal-on-life-loss + noop reset) instead of GymEnv's
+# built-in frame_skip which lacks max-pooling.
+atari_preprocessing: true
+# Breakout requires pressing FIRE to launch the ball on reset.
+fire_reset: true
+
+# TorchRL transforms applied on top of the AtariPreprocessed env.
+# GymWrapper outputs (H, W, C) uint8 — ToTensorImage converts to (C, H, W) float.
 transforms:
-  - _target_: torchrl.envs.NoopResetEnv
-    noops: 30
-    random: true
-  - _target_: torchrl.envs.EndOfLifeTransform
   - _target_: torchrl.envs.SignTransform
     in_keys: [reward]
   - _target_: torchrl.envs.ToTensorImage
-  - _target_: torchrl.envs.GrayScale
-  - _target_: torchrl.envs.Resize
-    w: 84
-    h: 84
+    in_keys: [observation]
+    out_keys: [observation]
   - _target_: torchrl.envs.CatFrames
     N: 4
     dim: -3
+    in_keys: [observation]
+    out_keys: [observation]
   - _target_: torchrl.envs.RewardSum
   - _target_: torchrl.envs.StepCounter
     max_steps: 4500
   - _target_: torchrl.envs.DoubleToFloat
   - _target_: torchrl.envs.VecNorm
-    in_keys: [pixels]
+    in_keys: [observation]

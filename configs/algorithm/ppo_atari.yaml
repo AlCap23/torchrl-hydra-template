@@ -1,7 +1,7 @@
 _target_: src.algorithms.ppo.PPOAlgorithm
 
-# Pixel observations: read obs from the "pixels" tensordict key.
-obs_key: pixels
+# Pixel observations: GymWrapper exposes preprocessed frames as "observation".
+obs_key: observation
 
 # Shared Nature-CNN backbone + two linear heads (actor logits, value).
 # ``common``: ConvNet -> MLP, obs -> hidden (width = num_cells_mlp[-1])
