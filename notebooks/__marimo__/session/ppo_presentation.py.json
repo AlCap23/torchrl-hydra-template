@@ -72,12 +72,12 @@
     },
     {
       "id": "PKri",
-      "code_hash": "f60772b8731079af07ed68a6ebdbac71",
+      "code_hash": "fcedfb81efc4d72b505509dff9184cc2",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"implementation\">Implementation</h2>\n<span class=\"paragraph\"><strong>Shared backbone.</strong> Actor and critic share a common MLP via TorchRL's <code>ActorValueOperator</code>.\nThe backbone runs once per forward pass and feeds two separate linear heads:</span>\n<div class=\"language-objective-c codehilite\"><pre><span></span><code><span class=\"n\">obs</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"p\">[</span><span class=\"n\">backbone</span><span class=\"w\"> </span><span class=\"n\">MLP</span><span class=\"p\">]</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">hidden</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"p\">[</span><span class=\"n\">actor</span><span class=\"w\"> </span><span class=\"n\">head</span><span class=\"p\">]</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">logits</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">OneHotCategorical</span><span class=\"p\">(</span><span class=\"n\">a</span><span class=\"p\">)</span>\n<span class=\"w\">                                   </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"p\">[</span><span class=\"n\">value</span><span class=\"w\"> </span><span class=\"n\">head</span><span class=\"p\">]</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">V</span><span class=\"p\">(</span><span class=\"n\">s</span><span class=\"p\">)</span>\n</code></pre></div>\n<span class=\"paragraph\"><strong>Factory pattern.</strong> The network is injected as <code>network(obs_shape, action_dim) \u2192 (common, actor_head, value_head)</code>.\nDefault: 2-layer Tanh MLP (<code>[64, 64]</code>).\nAtari variant: <code>make_nature_cnn_ppo_shared</code> \u2014 Nature-CNN backbone followed by a linear head.</span>\n<span class=\"paragraph\"><strong>On-policy buffer.</strong> A <code>TensorDictReplayBuffer</code> with <code>SamplerWithoutReplacement</code> holds exactly\none rollout. It is emptied and refilled each iteration; each epoch sees every sample exactly once.</span>\n<span class=\"paragraph\"><strong>GAE + advantage normalisation.</strong> GAE is computed once over the full rollout under <code>torch.no_grad()</code>.\nAdvantages are normalised over the <em>entire rollout</em> before loading the buffer.\n(<code>ClipPPOLoss</code> is instantiated with <code>normalize_advantage=False</code> \u2014 see Caveats.)</span>\n<span class=\"paragraph\"><strong>Loss terms:</strong></span>\n<table>\n<thead>\n<tr>\n<th>Term</th>\n<th>TorchRL key</th>\n<th>Default coefficient</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Clipped surrogate</td>\n<td><code>loss_objective</code></td>\n<td>1.0</td>\n</tr>\n<tr>\n<td>Critic (Smooth L1)</td>\n<td><code>loss_critic</code></td>\n<td><code>critic_coeff = 1.0</code></td>\n</tr>\n<tr>\n<td>Entropy bonus</td>\n<td><code>loss_entropy</code></td>\n<td><code>entropy_coeff = 0.0</code></td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\"><strong>Gradient clipping.</strong> <code>clip_grad_norm_</code> with <code>max_grad_norm = 1.0</code> is applied before every Adam step.</span></span>"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"implementation\">Implementation</h2>\n<span class=\"paragraph\"><strong>Shared backbone.</strong> Actor and critic share a common MLP via TorchRL's <code>ActorValueOperator</code>.\nThe backbone runs once per forward pass and feeds two separate linear heads:</span>\n<div class=\"language-objective-c codehilite\"><pre><span></span><code><span class=\"n\">obs</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"p\">[</span><span class=\"n\">backbone</span><span class=\"w\"> </span><span class=\"n\">MLP</span><span class=\"p\">]</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">hidden</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"p\">[</span><span class=\"n\">actor</span><span class=\"w\"> </span><span class=\"n\">head</span><span class=\"p\">]</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">logits</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">OneHotCategorical</span><span class=\"p\">(</span><span class=\"n\">a</span><span class=\"p\">)</span>\n<span class=\"w\">                                   </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"p\">[</span><span class=\"n\">value</span><span class=\"w\"> </span><span class=\"n\">head</span><span class=\"p\">]</span><span class=\"w\">  </span><span class=\"err\">\u2192</span><span class=\"w\">  </span><span class=\"n\">V</span><span class=\"p\">(</span><span class=\"n\">s</span><span class=\"p\">)</span>\n</code></pre></div>\n<span class=\"paragraph\"><strong>Factory pattern.</strong> The network is injected as <code>network(obs_shape, action_dim) \u2192 (common, actor_head, value_head)</code>.\nDefault: 2-layer Tanh MLP (<code>[64, 64]</code>).\nAtari variant: <code>make_nature_cnn_ppo_shared</code> \u2014 Nature-CNN backbone followed by a linear head.</span>\n<span class=\"paragraph\"><strong>On-policy buffer.</strong> A <code>TensorDictReplayBuffer</code> with <code>SamplerWithoutReplacement</code> holds exactly\none rollout. It is emptied and refilled each step of the algorithm and reused in minibatches.</span>\n<span class=\"paragraph\"><strong>GAE + advantage normalisation.</strong> GAE is computed once over the full rollout under <code>torch.no_grad()</code>.\nAdvantages are normalised over the <em>entire rollout</em> before loading the buffer.\n(<code>ClipPPOLoss</code> is instantiated with <code>normalize_advantage=False</code> \u2014 see Caveats.)</span>\n<span class=\"paragraph\"><strong>Loss terms:</strong></span>\n<table>\n<thead>\n<tr>\n<th>Term</th>\n<th>TorchRL key</th>\n<th>Default coefficient</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Clipped surrogate</td>\n<td><code>loss_objective</code></td>\n<td>1.0</td>\n</tr>\n<tr>\n<td>Critic (Smooth L1)</td>\n<td><code>loss_critic</code></td>\n<td><code>critic_coeff = 1.0</code></td>\n</tr>\n<tr>\n<td>Entropy bonus</td>\n<td><code>loss_entropy</code></td>\n<td><code>entropy_coeff = 0.0</code></td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\"><strong>Gradient clipping.</strong> <code>clip_grad_norm_</code> with <code>max_grad_norm = 1.0</code> is applied before every Adam step.</span></span>"
           }
         }
       ],
@@ -94,38 +94,6 @@
           }
         }
       ],
-      "console": []
-    },
-    {
-      "id": "SFPL",
-      "code_hash": "99a92213e83f7136ac04d3e977e28403",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"dashboard\">Dashboard</h2></span>"
-          }
-        }
-      ],
-      "console": []
-    },
-    {
-      "id": "BYtC",
-      "code_hash": "1e451ad8f6f6728af90788e05ea7df0c",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Here an interactive dashboard using Plotly should run different settings of hyperparameters for the cartpole environment. </span></span>"
-          }
-        }
-      ],
-      "console": []
-    },
-    {
-      "id": "SBIg",
-      "code_hash": null,
-      "outputs": [],
       "console": []
     }
   ]

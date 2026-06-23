@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.23.10"
-app = marimo.App()
+app = marimo.App(layout_file="layouts/ppo_presentation.slides.json")
 
 
 @app.cell
@@ -127,7 +127,7 @@ def _(mo):
     Atari variant: `make_nature_cnn_ppo_shared` — Nature-CNN backbone followed by a linear head.
 
     **On-policy buffer.** A `TensorDictReplayBuffer` with `SamplerWithoutReplacement` holds exactly
-    one rollout. It is emptied and refilled each iteration; each epoch sees every sample exactly once.
+    one rollout. It is emptied and refilled each step of the algorithm and reused in minibatches.
 
     **GAE + advantage normalisation.** GAE is computed once over the full rollout under `torch.no_grad()`.
     Advantages are normalised over the *entire rollout* before loading the buffer.
@@ -178,27 +178,6 @@ def _(mo):
     Parallelises the advantage computation over the environment batch dimension.
     Required for correctness with `num_envs > 1`; negligible cost otherwise.
     """)
-    return
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md("""
-    ## Dashboard
-    """)
-    return
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    Here an interactive dashboard using Plotly should run different settings of hyperparameters for the cartpole environment.
-    """)
-    return
-
-
-@app.cell
-def _():
     return
 
 
